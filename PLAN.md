@@ -111,29 +111,61 @@ On hover over any special tile, show a brief tooltip explaining its effect (supp
 
 ### Phase C — Feature Additions (Optional / Post-Event)
 
-#### C1. Activity log
-A scrollable sidebar panel showing recent moves: `"Alice: tile 32 → 45"`. Written to Firebase `/log` by the admin on each move.
-- **Files:** `index.html`, `app.js`, `style.css`
-
-#### C2. Tile effect automation
+#### C1. Tile effect automation ✅
 When a player lands on a Boost or Block tile, offer the admin a one-click confirmation to auto-apply the tile's jump (forward to next Boost / back to previous Block).
 - **File:** `app.js` — hook into `moveConfirmBtn`
 
-#### C3. Stronger admin auth
+#### C2. Stronger admin auth
 Replace the shared passphrase with Firebase Anonymous Auth + a server-side admin flag. Prevents access if the passphrase leaks.
 - Requires: Firebase Auth enabled, Security Rules updated, `app.js` auth flow rewritten
 
-#### C4. URL-based view routing
+#### C3. URL-based view routing
 Support `?admin=1` so admin bookmarks survive tab closes (currently only `sessionStorage`).
 - **File:** `app.js` boot + `enterAdminMode` / `exitAdminMode`
 
-#### C5. Game history snapshots
+#### C4. Game history snapshots
 Before each Reset, write the current state to `/gameHistory/<timestamp>` so past sessions are preserved in Firebase.
 - **File:** `app.js:resetGameBtn` handler
 
-#### C6. Win animation
-When a player reaches tile 120, trigger a confetti animation on all connected screens via a Firebase `/event` flag.
+#### C5. Win animation
+When a player reaches tile 150, trigger a confetti animation on all connected screens via a Firebase `/event` flag.
 - **Files:** Add `canvas-confetti` CDN, `app.js` players listener
+
+---
+
+### Phase D — New Feature Requirements (Current Scope) 🚀
+
+#### D1. Expand Board to 150 Tiles
+- **Goal:** Expand the board layout from 120 tiles to 150 tiles.
+- **Requirements:**
+  - Adjust grid calculation logic (e.g. from 22x6 grid layout to a 22x8 or 26x6 grid to fit 150 tiles + START/FINISH).
+  - Update the FINISH cap to render at tile 150.
+  - Keep the boustrophedon (S-curve) pattern flowing smoothly.
+- **Files:** `app.js`, `style.css`
+
+#### D2. Player Group Coin System
+- **Goal:** Track a coin system for each group.
+- **Requirements:**
+  - Save `coins` field in the Firebase database structure under `/players/<id>`.
+  - Add admin controls to increase, decrease, or set coins for any group.
+  - Display coin count next to players' tokens on the board or in a leaderboard/details list.
+- **Files:** `app.js`, `index.html`, `style.css`
+
+#### D3. Real-Time Board & Coin Ranking System
+- **Goal:** Maintain an active ranking of player groups.
+- **Requirements:**
+  - Rank groups based on their board position (highest tile index first).
+  - Use coin balance as the tie-breaker (if tile positions are equal, the group with more coins is ranked higher).
+  - Render a live leaderboard list on both Admin and User views.
+- **Files:** `app.js`, `index.html`
+
+#### D4. Detailed Activity Logs
+- **Goal:** Keep a persistent log of all gameplay events.
+- **Requirements:**
+  - Log player steps (e.g., `"Group A: tile 42 → 45 (+3 steps)"`).
+  - Log coin usages/changes (e.g., `"Group B: spent 3 coins (Current: 7)"`).
+  - Render a scrollable logging widget visible on the UI.
+- **Files:** `app.js`, `index.html`, `style.css`
 
 ---
 
@@ -153,6 +185,6 @@ When a player reaches tile 120, trigger a confetti animation on all connected sc
 
 - **No build step** — plain ES modules, Firebase SDK from CDN (`gstatic.com`).
 - **Offline mode** — if Firebase config is placeholder or unreachable, the app falls back to local in-memory state. Detected via a 4-second timeout on the admin passphrase read; `isOffline` flag gates all write paths.
-- **Board layout** — CSS Grid (22 cols × 6 rows). Each tile's `gridRow` / `gridColumn` is computed by `tileGridPosition(n)` using the boustrophedon rule (odd rows L→R, even rows R→L).
+- **Board layout** — CSS Grid. Each tile's `gridRow` / `gridColumn` is computed by `tileGridPosition(n)` using the boustrophedon rule (odd rows L→R, even rows R→L). Will be adjusted to fit the expanded 150 tiles layout (e.g., 22 cols × 8 rows or similar).
 - **Token rendering** — `.token-stack` divs are cleared and rebuilt from `players` state on every Firebase update or local state change.
 - **Tile layout** — stored in Firebase at `/tileLayout` as four arrays. Falls back to `DEFAULT_TILES` (hardcoded from the reference image) when no Firebase data exists.
