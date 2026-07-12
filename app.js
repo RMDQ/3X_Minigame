@@ -81,6 +81,15 @@ const deletePlayerName = document.getElementById("delete-player-name");
 const deleteCancelBtn = document.getElementById("delete-cancel-btn");
 const deleteConfirmBtn = document.getElementById("delete-confirm-btn");
 
+// Effect modal
+const effectConfirmModal = document.getElementById("effect-confirm-modal");
+const effectModalContainer = document.getElementById("effect-modal-container");
+const effectTitle = document.getElementById("effect-title");
+const effectMessage = document.getElementById("effect-message");
+const effectCancelBtn = document.getElementById("effect-cancel-btn");
+const effectConfirmBtn = document.getElementById("effect-confirm-btn");
+
+
 // Tile editor
 const editBoost = document.getElementById("edit-boost");
 const editBlock = document.getElementById("edit-block");
@@ -470,23 +479,24 @@ playerConfirmBtn.addEventListener("click", async () => {
       : "";
 
   const data = { name, color, position, avatarType, avatarValue };
+  const id = editingPlayerId ?? `p_${Date.now()}`;
 
   if (db && !isOffline) {
     if (editingPlayerId) {
       await update(ref(db, `players/${editingPlayerId}`), data);
     } else {
-      const id = `p_${Date.now()}`;
       await set(ref(db, `players/${id}`), data);
     }
   } else {
     // Offline/demo mode — update local state directly
-    const id = editingPlayerId ?? (`p_${Date.now()}`);
     players[id] = data;
     renderTokens();
     renderAdminPlayerList();
   }
   playerModal.classList.add("hidden");
+  triggerTileEffectCheck(id, name, position);
 });
+
 
 playerNameInput.addEventListener("keydown", e => { if (e.key === "Enter") { playerConfirmBtn.click(); } });
 
@@ -507,14 +517,17 @@ moveCancelBtn.addEventListener("click", () => moveModal.classList.add("hidden"))
 
 moveConfirmBtn.addEventListener("click", async () => {
   const pos = Math.max(1, Math.min(120, parseInt(movePosInput.value) || 1));
+  const playerId = movingPlayerId;
+  const playerName = players[playerId]?.name || "Player";
   if (db && !isOffline) {
-    await update(ref(db, `players/${movingPlayerId}`), { position: pos });
+    await update(ref(db, `players/${playerId}`), { position: pos });
   } else {
-    if (players[movingPlayerId]) { players[movingPlayerId].position = pos; }
+    if (players[playerId]) { players[playerId].position = pos; }
     renderTokens();
     renderAdminPlayerList();
   }
   moveModal.classList.add("hidden");
+  triggerTileEffectCheck(playerId, playerName, pos);
 });
 
 movePosInput.addEventListener("keydown", e => { if (e.key === "Enter") { moveConfirmBtn.click(); } });
@@ -551,6 +564,82 @@ deleteConfirmBtn.addEventListener("click", async () => {
   }
   deleteModal.classList.add("hidden");
 });
+
+// ══════════════════════════════════════════════════════════
+//  TILE EFFECT AUTOMATION (C1)
+// ══════════════════════════════════════════════════════════
+
+let effectTargetPlayerId = null;
+let effectTargetPos = null;
+
+function triggerTileEffectCheck(playerId, playerName, pos) {
+  if (!isAdmin) { return; } // Only prompt if admin is operating
+  const type = getTileType(pos);
+  if (type !== "boost" && type !== "block") { return; }
+
+  if (type === "boost") {
+    // Sort boosts numerically
+    const boosts = [...tileLayout.boost].sort((a, b) => a - b);
+    const nextBoost = boosts.find(b => b > pos);
+    if (nextBoost) {
+      showEffectModal(playerId, playerName, "Boost", pos, nextBoost);
+    }
+  } else if (type === "block") {
+    // Sort blocks numerically
+    const blocks = [...tileLayout.block].sort((a, b) => a - b);
+    const prevBlock = [...blocks].reverse().find(b => b < pos);
+    if (prevBlock) {
+      showEffectModal(playerId, playerName, "Block", pos, prevBlock);
+    }
+  }
+}
+
+function showEffectModal(playerId, playerName, effectType, currentPos, targetPos) {
+  effectTargetPlayerId = playerId;
+  effectTargetPos = targetPos;
+
+  if (effectType === "Boost") {
+    effectModalContainer.style.borderColor = "var(--green-dim)";
+    effectModalContainer.style.boxShadow = "0 0 40px rgb(0 255 136 / 0.25)";
+    effectTitle.style.color = "var(--green)";
+    effectTitle.textContent = "Boost Effect 🚀";
+    effectMessage.innerHTML = `<strong>${escapeHtml(playerName)}</strong> landed on Boost tile <strong>${currentPos}</strong>.<br>Apply auto-jump to next Boost tile <strong>${targetPos}</strong>?`;
+  } else {
+    effectModalContainer.style.borderColor = "var(--red-dim)";
+    effectModalContainer.style.boxShadow = "0 0 40px rgb(255 34 68 / 0.25)";
+    effectTitle.style.color = "var(--red)";
+    effectTitle.textContent = "Block Effect 🚧";
+    effectMessage.innerHTML = `<strong>${escapeHtml(playerName)}</strong> landed on Block tile <strong>${currentPos}</strong>.<br>Apply auto-retreat to previous Block tile <strong>${targetPos}</strong>?`;
+  }
+
+  effectConfirmModal.classList.remove("hidden");
+}
+
+effectCancelBtn.addEventListener("click", () => {
+  effectConfirmModal.classList.add("hidden");
+  effectTargetPlayerId = null;
+  effectTargetPos = null;
+});
+
+effectConfirmBtn.addEventListener("click", async () => {
+  if (effectTargetPlayerId && effectTargetPos !== null) {
+    const playerId = effectTargetPlayerId;
+    const targetPos = effectTargetPos;
+
+    effectConfirmModal.classList.add("hidden");
+    effectTargetPlayerId = null;
+    effectTargetPos = null;
+
+    if (db && !isOffline) {
+      await update(ref(db, `players/${playerId}`), { position: targetPos });
+    } else {
+      if (players[playerId]) { players[playerId].position = targetPos; }
+      renderTokens();
+      renderAdminPlayerList();
+    }
+  }
+});
+
 
 // ══════════════════════════════════════════════════════════
 //  TILE EDITOR
