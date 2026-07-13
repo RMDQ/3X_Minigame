@@ -169,6 +169,26 @@ When a player reaches tile 150, trigger a confetti animation on all connected sc
 
 ---
 
+### Phase E — Treasure & Challenge Cards (Next Scope) 🃏
+
+#### E1. Database-Backed Card Decks
+- **Goal:** Storing custom card challenge/reward texts in the database.
+- **Requirements:**
+  - Save lists of strings under `/cardDecks/treasure` and `/cardDecks/challenge` in Firebase, allowing the organizer to change challenge rules dynamically.
+  - Provide a list of default fallback texts in `app.js` when the database collections are empty.
+- **Files:** `app.js`
+
+#### E2. Card Drawing popup animations
+- **Goal:** Display a visual card draw popup on both User and Admin screens when a player lands on Treasure/Challenge tiles.
+- **Requirements:**
+  - Create a Firebase schema `/activeCardDraw` containing the current drawn state (player name, card type, card text, status).
+  - All screens listen to `/activeCardDraw` snapshot changes and open a premium themed overlay showing a flip or draw animation.
+  - Render the randomly selected card text inside the modal.
+  - Log the card draw events in the Activity Log feed (e.g. `Group A drew Challenge: [Text]`).
+- **Files:** `app.js`, `index.html`, `style.css`
+
+---
+
 ## File Map
 
 ```

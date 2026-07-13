@@ -17,10 +17,10 @@ try {
 
 // ── Default tile layout (from board image) ─────────────────
 const DEFAULT_TILES = {
-  boost: [6, 14, 27, 36, 48, 55, 63, 71, 86, 95, 105, 117],
-  block: [18, 32, 50, 76, 91, 111],
-  treasure: [8, 30, 43, 53, 70, 89, 99, 109],
-  challenge: [11, 22, 38, 45, 58, 65, 74, 84, 94, 113],
+  boost: [6, 14, 24, 37, 45, 55, 63, 71, 84, 96, 103, 115],
+  block: [18, 31, 50, 60, 66, 76, 87, 92, 106, 113],
+  treasure: [8, 26, 34, 42, 52, 58, 68, 78, 89, 94, 99, 111],
+  challenge: [11, 22, 40, 46, 48, 73, 82, 97, 108, 116, 118],
 };
 
 // ── Avatar color presets ───────────────────────────────────
@@ -32,8 +32,9 @@ const COLOR_PRESETS = [
 // ── State ──────────────────────────────────────────────────
 let isAdmin = false;
 let isOffline = false; // true when Firebase is unreachable
-let players = {};     // { id: { name, color, position, avatarType, avatarValue } }
+let players = {};     // { id: { name, color, position, coins, avatarType, avatarValue } }
 let tileLayout = { ...DEFAULT_TILES };
+let localLogs = [];   // for local fallback in offline mode
 let editingPlayerId = null; // for add/edit modal
 let movingPlayerId = null;
 let deletingPlayerId = null;
@@ -61,6 +62,7 @@ const playerNameInput = document.getElementById("player-name-input");
 const playerColorInput = document.getElementById("player-color-input");
 const colorPresetsEl = document.getElementById("color-presets");
 const playerPosInput = document.getElementById("player-pos-input");
+const playerCoinsInput = document.getElementById("player-coins-input");
 const playerCancelBtn = document.getElementById("player-cancel-btn");
 const playerConfirmBtn = document.getElementById("player-confirm-btn");
 const avatarEmojiRow = document.getElementById("avatar-emoji-row");
@@ -116,10 +118,10 @@ function getTileType(num) {
 // Row 2 (21-40): R→L → tile 40 at col 2, tile 21 at col 21
 // etc.
 function tileGridPosition(num) {
-  const row = Math.ceil(num / 20);         // 1-6
-  const offset = (num - 1) % 20;             // 0-19 within the row
+  const row = Math.ceil(num / 25);         // 1-6
+  const offset = (num - 1) % 25;             // 0-24 within the row
   const ltr = (row % 2 === 1);            // odd rows go left→right
-  const col = ltr ? offset + 2 : 21 - offset; // grid col (1-indexed; col 1 = start cap, col 22 = end cap for row 1)
+  const col = ltr ? offset + 2 : 26 - offset; // grid col (1-indexed; col 1 = start/finish cap & even row indicators, col 27 = odd row indicators)
   return { row, col };
 }
 
@@ -142,19 +144,16 @@ function buildBoard() {
   // ── Finish cap (row 6, col 1) ──
   const finishEl = document.createElement("div");
   finishEl.className = "tile tile-finish";
-  finishEl.innerHTML = `<span class="cap-number">120</span><span class="cap-label">FINISH</span>`;
+  finishEl.innerHTML = `<span class="cap-number">150</span><span class="cap-label">FINISH</span>`;
   place(finishEl, 6, 1);
 
   // ── Corner arrows between rows ──
-  // After row 1 (right end) → down arrow at col 22, between row 1 & 2
-  // But we only have 6 grid rows, so corners are tricky — we'll overlay them
-  // using the last or first column of the next row with a styled arrow cell.
   const corners = [
-    { row: 1, col: 22, arrow: "↓" },  // end of row 1 (right side)
-    { row: 2, col: 1, arrow: "↓" },  // end of row 2 (left side)
-    { row: 3, col: 22, arrow: "↓" },
-    { row: 4, col: 1, arrow: "↓" },
-    { row: 5, col: 22, arrow: "↓" },
+    { row: 1, col: 27, arrow: "↓" },  // end of row 1 (right side)
+    { row: 2, col: 1, arrow: "↓" },   // end of row 2 (left side)
+    { row: 3, col: 27, arrow: "↓" },  // end of row 3 (right side)
+    { row: 4, col: 1, arrow: "↓" },   // end of row 4 (left side)
+    { row: 5, col: 27, arrow: "↓" },  // end of row 5 (right side)
   ];
   corners.forEach(({ row, col, arrow }) => {
     const el = document.createElement("div");
@@ -163,8 +162,8 @@ function buildBoard() {
     place(el, row, col);
   });
 
-  // ── 120 tiles ──
-  for (let n = 1; n <= 120; n++) {
+  // ── 150 tiles ──
+  for (let n = 1; n <= 150; n++) {
     const type = getTileType(n);
     const { row, col } = tileGridPosition(n);
 
@@ -173,10 +172,19 @@ function buildBoard() {
     el.dataset.tile = n;
 
     let iconHtml = "";
-    if (type === "boost") { iconHtml = `<span class="tile-icon">»</span>`; }
-    if (type === "block") { iconHtml = `<span class="tile-icon">🚧</span>`; }
-    if (type === "treasure") { iconHtml = `<span class="tile-icon">📦</span>`; }
-    if (type === "challenge") { iconHtml = `<span class="tile-icon">🏆</span>`; }
+    if (type === "boost") {
+      const jump = getTileJump(n, type);
+      const valStr = jump >= 0 ? `+${jump}` : `${jump}`;
+      iconHtml = `<span class="tile-icon">»</span><span class="tile-jump-badge">${valStr}</span>`;
+    } else if (type === "block") {
+      const jump = getTileJump(n, type);
+      const valStr = jump >= 0 ? `+${jump}` : `${jump}`;
+      iconHtml = `<span class="tile-icon">🚧</span><span class="tile-jump-badge">${valStr}</span>`;
+    } else if (type === "treasure") {
+      iconHtml = `<span class="tile-icon">📦</span>`;
+    } else if (type === "challenge") {
+      iconHtml = `<span class="tile-icon">🏆</span>`;
+    }
 
     el.innerHTML = `<span class="tile-number">${n}</span>${iconHtml}<div class="token-stack"></div>`;
     place(el, row, col);
@@ -225,7 +233,7 @@ function renderTokens() {
       } else {
         inner = initials(p.name);
       }
-      token.innerHTML = `${inner}<div class="token-tooltip">${escapeHtml(p.name)} · Tile ${pos}</div>`;
+      token.innerHTML = `${inner}<div class="token-tooltip">${escapeHtml(p.name)} · Tile ${pos} · 🪙 ${p.coins ?? 0}</div>`;
       stack.appendChild(token);
     });
 
@@ -250,6 +258,7 @@ function startListeners() {
   onValue(ref(db, "players"), snap => {
     players = snap.val() ?? {};
     renderTokens();
+    renderLeaderboard();
     if (isAdmin) { renderAdminPlayerList(); }
   });
 
@@ -266,6 +275,13 @@ function startListeners() {
       buildBoard();
       if (isAdmin) { populateTileEditor(); }
     }
+  });
+
+  // Logs listener
+  onValue(ref(db, "logs"), snap => {
+    const data = snap.val() ?? {};
+    const logList = Object.values(data).sort((a, b) => a.timestamp - b.timestamp);
+    renderLogs(logList);
   });
 }
 
@@ -389,6 +405,11 @@ function renderAdminPlayerList() {
         <div class="player-row-name">${escapeHtml(p.name)}</div>
         <div class="player-row-pos">Tile ${p.position ?? 1}</div>
       </div>
+      <div class="player-row-coins-ctrl">
+        <button class="btn-coin-adjust" data-action="coin-dec" data-id="${id}">-</button>
+        <span class="player-row-coins-val">🪙 ${p.coins ?? 0}</span>
+        <button class="btn-coin-adjust" data-action="coin-inc" data-id="${id}">+</button>
+      </div>
       <div class="player-row-actions">
         <button class="btn btn-ghost btn-sm" data-action="move" data-id="${id}">Move</button>
         <button class="btn btn-ghost btn-sm" data-action="edit" data-id="${id}">Edit</button>
@@ -404,6 +425,8 @@ function renderAdminPlayerList() {
       if (action === "move") { openMoveModal(id); }
       if (action === "edit") { openPlayerModal(id); }
       if (action === "delete") { openDeleteModal(id); }
+      if (action === "coin-dec") { adjustCoins(id, -1); }
+      if (action === "coin-inc") { adjustCoins(id, 1); }
     });
   });
 }
@@ -439,6 +462,7 @@ function openPlayerModal(id) {
     playerNameInput.value = p.name ?? "";
     playerColorInput.value = p.color ?? "#00e5ff";
     playerPosInput.value = p.position ?? 1;
+    playerCoinsInput.value = p.coins ?? 0;
     setAvatarType(p.avatarType ?? "initials");
     avatarEmojiInput.value = (p.avatarType === "emoji") ? (p.avatarValue ?? "") : "";
     avatarImageInput.value = (p.avatarType === "image") ? (p.avatarValue ?? "") : "";
@@ -448,6 +472,7 @@ function openPlayerModal(id) {
     playerNameInput.value = "";
     playerColorInput.value = COLOR_PRESETS[Object.keys(players).length % COLOR_PRESETS.length];
     playerPosInput.value = 1;
+    playerCoinsInput.value = 0;
     setAvatarType("initials");
     avatarEmojiInput.value = "";
     avatarImageInput.value = "";
@@ -472,14 +497,35 @@ playerConfirmBtn.addEventListener("click", async () => {
   if (!name) { playerNameInput.focus(); return; }
 
   const color = playerColorInput.value;
-  const position = Math.max(1, Math.min(120, parseInt(playerPosInput.value) || 1));
+  const position = Math.max(1, Math.min(150, parseInt(playerPosInput.value) || 1));
+  const coins = Math.max(0, parseInt(playerCoinsInput.value) || 0);
   const avatarType = document.querySelector("input[name='avatar-type']:checked")?.value ?? "initials";
   const avatarValue = avatarType === "emoji" ? avatarEmojiInput.value.trim()
     : avatarType === "image" ? avatarImageInput.value.trim()
       : "";
 
-  const data = { name, color, position, avatarType, avatarValue };
+  const data = { name, color, position, coins, avatarType, avatarValue };
   const id = editingPlayerId ?? `p_${Date.now()}`;
+
+  if (editingPlayerId) {
+    const oldP = players[editingPlayerId];
+    if (oldP) {
+      const changes = [];
+      if (oldP.name !== name) { changes.push(`renamed to "${name}"`); }
+      if (oldP.position !== position) {
+        const diff = position - oldP.position;
+        changes.push(`moved tile ${oldP.position} → ${position} (${diff >= 0 ? '+' : ''}${diff} steps)`);
+      }
+      if ((oldP.coins ?? 0) !== coins) {
+        changes.push(`coins ${oldP.coins ?? 0} → ${coins}`);
+      }
+      if (changes.length > 0) {
+        addLog(`${oldP.name}: ${changes.join(', ')}`);
+      }
+    }
+  } else {
+    addLog(`Player ${name} added at tile ${position} with ${coins} coins.`);
+  }
 
   if (db && !isOffline) {
     if (editingPlayerId) {
@@ -491,6 +537,7 @@ playerConfirmBtn.addEventListener("click", async () => {
     // Offline/demo mode — update local state directly
     players[id] = data;
     renderTokens();
+    renderLeaderboard();
     renderAdminPlayerList();
   }
   playerModal.classList.add("hidden");
@@ -516,14 +563,20 @@ function openMoveModal(id) {
 moveCancelBtn.addEventListener("click", () => moveModal.classList.add("hidden"));
 
 moveConfirmBtn.addEventListener("click", async () => {
-  const pos = Math.max(1, Math.min(120, parseInt(movePosInput.value) || 1));
+  const pos = Math.max(1, Math.min(150, parseInt(movePosInput.value) || 1));
   const playerId = movingPlayerId;
   const playerName = players[playerId]?.name || "Player";
+  const oldPos = players[playerId]?.position ?? 1;
+  const diff = pos - oldPos;
+
+  addLog(`${playerName}: tile ${oldPos} → ${pos} (${diff >= 0 ? '+' : ''}${diff} steps)`);
+
   if (db && !isOffline) {
     await update(ref(db, `players/${playerId}`), { position: pos });
   } else {
     if (players[playerId]) { players[playerId].position = pos; }
     renderTokens();
+    renderLeaderboard();
     renderAdminPlayerList();
   }
   moveModal.classList.add("hidden");
@@ -537,7 +590,7 @@ document.querySelectorAll(".quick-step-btn").forEach(btn => {
   btn.addEventListener("click", () => {
     const step = parseInt(btn.dataset.step) || 0;
     const currentVal = parseInt(movePosInput.value) || 1;
-    const newVal = Math.max(1, Math.min(120, currentVal + step));
+    const newVal = Math.max(1, Math.min(150, currentVal + step));
     movePosInput.value = newVal;
   });
 });
@@ -555,11 +608,15 @@ function openDeleteModal(id) {
 deleteCancelBtn.addEventListener("click", () => deleteModal.classList.add("hidden"));
 
 deleteConfirmBtn.addEventListener("click", async () => {
+  const name = players[deletingPlayerId]?.name || deletingPlayerId;
+  addLog(`Player ${name} removed.`);
+
   if (db && !isOffline) {
     await remove(ref(db, `players/${deletingPlayerId}`));
   } else {
     delete players[deletingPlayerId];
     renderTokens();
+    renderLeaderboard();
     renderAdminPlayerList();
   }
   deleteModal.classList.add("hidden");
@@ -577,39 +634,31 @@ function triggerTileEffectCheck(playerId, playerName, pos) {
   const type = getTileType(pos);
   if (type !== "boost" && type !== "block") { return; }
 
-  if (type === "boost") {
-    // Sort boosts numerically
-    const boosts = [...tileLayout.boost].sort((a, b) => a - b);
-    const nextBoost = boosts.find(b => b > pos);
-    if (nextBoost) {
-      showEffectModal(playerId, playerName, "Boost", pos, nextBoost);
-    }
-  } else if (type === "block") {
-    // Sort blocks numerically
-    const blocks = [...tileLayout.block].sort((a, b) => a - b);
-    const prevBlock = [...blocks].reverse().find(b => b < pos);
-    if (prevBlock) {
-      showEffectModal(playerId, playerName, "Block", pos, prevBlock);
-    }
+  const offset = getTileJump(pos, type);
+  if (offset !== 0) {
+    const targetPos = Math.max(1, Math.min(150, pos + offset));
+    showEffectModal(playerId, playerName, type === "boost" ? "Boost" : "Block", pos, targetPos, offset);
   }
 }
 
-function showEffectModal(playerId, playerName, effectType, currentPos, targetPos) {
+function showEffectModal(playerId, playerName, effectType, currentPos, targetPos, offset) {
   effectTargetPlayerId = playerId;
   effectTargetPos = targetPos;
+
+  const stepText = offset >= 0 ? `+${offset}` : `${offset}`;
 
   if (effectType === "Boost") {
     effectModalContainer.style.borderColor = "var(--green-dim)";
     effectModalContainer.style.boxShadow = "0 0 40px rgb(0 255 136 / 0.25)";
     effectTitle.style.color = "var(--green)";
     effectTitle.textContent = "Boost Effect 🚀";
-    effectMessage.innerHTML = `<strong>${escapeHtml(playerName)}</strong> landed on Boost tile <strong>${currentPos}</strong>.<br>Apply auto-jump to next Boost tile <strong>${targetPos}</strong>?`;
+    effectMessage.innerHTML = `<strong>${escapeHtml(playerName)}</strong> landed on Boost tile <strong>${currentPos}</strong>.<br>Apply auto-jump of <strong>${stepText}</strong> steps to tile <strong>${targetPos}</strong>?`;
   } else {
     effectModalContainer.style.borderColor = "var(--red-dim)";
     effectModalContainer.style.boxShadow = "0 0 40px rgb(255 34 68 / 0.25)";
     effectTitle.style.color = "var(--red)";
     effectTitle.textContent = "Block Effect 🚧";
-    effectMessage.innerHTML = `<strong>${escapeHtml(playerName)}</strong> landed on Block tile <strong>${currentPos}</strong>.<br>Apply auto-retreat to previous Block tile <strong>${targetPos}</strong>?`;
+    effectMessage.innerHTML = `<strong>${escapeHtml(playerName)}</strong> landed on Block tile <strong>${currentPos}</strong>.<br>Apply auto-retreat of <strong>${stepText}</strong> steps to tile <strong>${targetPos}</strong>?`;
   }
 
   effectConfirmModal.classList.remove("hidden");
@@ -625,6 +674,12 @@ effectConfirmBtn.addEventListener("click", async () => {
   if (effectTargetPlayerId && effectTargetPos !== null) {
     const playerId = effectTargetPlayerId;
     const targetPos = effectTargetPos;
+    const playerName = players[playerId]?.name || "Player";
+    const oldPos = players[playerId]?.position ?? 1;
+    const diff = targetPos - oldPos;
+    const jumpType = targetPos > oldPos ? "Boost Jump" : "Block Retreat";
+
+    addLog(`${playerName} (${jumpType}): tile ${oldPos} → ${targetPos} (${diff >= 0 ? '+' : ''}${diff} steps)`);
 
     effectConfirmModal.classList.add("hidden");
     effectTargetPlayerId = null;
@@ -635,6 +690,7 @@ effectConfirmBtn.addEventListener("click", async () => {
     } else {
       if (players[playerId]) { players[playerId].position = targetPos; }
       renderTokens();
+      renderLeaderboard();
       renderAdminPlayerList();
     }
   }
@@ -655,7 +711,7 @@ function populateTileEditor() {
 function parseNums(str) {
   return str.split(",")
     .map(s => parseInt(s.trim()))
-    .filter(n => !isNaN(n) && n >= 1 && n <= 120);
+    .filter(n => !isNaN(n) && n >= 1 && n <= 150);
 }
 
 saveTilesBtn.addEventListener("click", async () => {
@@ -665,6 +721,7 @@ saveTilesBtn.addEventListener("click", async () => {
     treasure: parseNums(editTreasure.value),
     challenge: parseNums(editChallenge.value),
   };
+  addLog("Tile layout updated by Admin.");
   if (db && !isOffline) {
     await set(ref(db, "tileLayout"), layout);
   } else {
@@ -678,17 +735,22 @@ saveTilesBtn.addEventListener("click", async () => {
 // ══════════════════════════════════════════════════════════
 
 resetGameBtn.addEventListener("click", async () => {
-  if (!confirm("Reset the game? This will remove ALL players and restore the default tile layout.")) { return; }
+  if (!confirm("Reset the game? This will remove ALL players, logs, and restore the default tile layout.")) { return; }
   if (db && !isOffline) {
     await set(ref(db, "players"), null);
     await set(ref(db, "tileLayout"), DEFAULT_TILES);
+    await set(ref(db, "logs"), null);
   } else {
     players = {};
     tileLayout = { ...DEFAULT_TILES };
+    localLogs = [];
     buildBoard();
     renderAdminPlayerList();
+    renderLeaderboard();
+    renderLogs([]);
     populateTileEditor();
   }
+  addLog("Game reset by Admin.");
 });
 
 // ══════════════════════════════════════════════════════════
@@ -764,10 +826,215 @@ boardWrapper.addEventListener("mousemove", (e) => {
 // Always render the board immediately with defaults
 buildBoard();
 
+renderLeaderboard();
+renderLogs(localLogs);
+
 // Start Firebase listeners (no-op if db is null)
 startListeners();
 
 // Restore admin session
 if (sessionStorage.getItem("mission3x_admin") === "1") {
   setTimeout(enterAdminMode, 100);
+}
+
+// ── Sidebar collapse logic ──
+const sidebar = document.querySelector(".sidebar");
+const sidebarToggleBtn = document.getElementById("sidebar-toggle-btn");
+if (sidebarToggleBtn && sidebar) {
+  sidebarToggleBtn.addEventListener("click", () => {
+    const collapsed = sidebar.classList.toggle("collapsed");
+    sidebarToggleBtn.textContent = collapsed ? "‹" : "›";
+  });
+}
+
+// ── Admin tabs logic ──
+document.querySelectorAll(".admin-tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const tab = btn.dataset.tab;
+    document.querySelectorAll(".admin-tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+    document.querySelectorAll(".admin-tab-content").forEach(c => {
+      c.classList.toggle("active", c.id === `tab-${tab}`);
+    });
+  });
+});
+
+// ══════════════════════════════════════════════════════════
+//  COINS ADJUSTMENT (D2)
+// ══════════════════════════════════════════════════════════
+
+async function adjustCoins(id, delta) {
+  const p = players[id];
+  if (!p) { return; }
+  const currentCoins = p.coins ?? 0;
+  const newCoins = Math.max(0, currentCoins + delta);
+
+  addLog(`${p.name}: ${delta >= 0 ? '+' : ''}${delta} coins (Current: ${newCoins})`);
+
+  if (db && !isOffline) {
+    await update(ref(db, `players/${id}`), { coins: newCoins });
+  } else {
+    players[id].coins = newCoins;
+    renderTokens();
+    renderLeaderboard();
+    renderAdminPlayerList();
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  LEADERBOARD SYSTEM (D3)
+// ══════════════════════════════════════════════════════════
+
+function getSortedPlayers() {
+  return Object.entries(players).map(([id, p]) => ({
+    id,
+    ...p,
+    position: p.position ?? 1,
+    coins: p.coins ?? 0
+  })).sort((a, b) => {
+    if (b.position !== a.position) {
+      return b.position - a.position;
+    }
+    return b.coins - a.coins;
+  });
+}
+
+function renderLeaderboard() {
+  const leaderboardListEl = document.getElementById("leaderboard-list");
+  if (!leaderboardListEl) { return; }
+
+  leaderboardListEl.innerHTML = "";
+  const sorted = getSortedPlayers();
+
+  if (sorted.length === 0) {
+    leaderboardListEl.innerHTML = `<div class="empty-state">No players yet.</div>`;
+    return;
+  }
+
+  sorted.forEach((p, idx) => {
+    const rank = idx + 1;
+    const row = document.createElement("div");
+    row.className = `leaderboard-row rank-${rank}`;
+    if (rank === 1) {
+      row.classList.add("rank-first");
+    }
+
+    let avatarInner = "";
+    if (p.avatarType === "image" && p.avatarValue) {
+      avatarInner = `<img src="${escapeAttr(p.avatarValue)}" alt="" onerror="this.style.display='none'" />`;
+    } else if (p.avatarType === "emoji" && p.avatarValue) {
+      avatarInner = p.avatarValue;
+    } else {
+      avatarInner = initials(p.name);
+    }
+
+    row.innerHTML = `
+      <div class="rank-badge">${rank}</div>
+      <div class="leaderboard-avatar" style="background:${p.color || '#00e5ff'};color:${contrastColor(p.color || '#00e5ff')}">${avatarInner}</div>
+      <div class="leaderboard-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
+      <div class="leaderboard-stats">
+        <span class="stat-tile">Tile ${p.position}</span>
+        <span class="stat-coins">🪙 ${p.coins}</span>
+      </div>
+    `;
+    leaderboardListEl.appendChild(row);
+  });
+}
+
+// ══════════════════════════════════════════════════════════
+//  PERSISTENT ACTIVITY LOGS (D4)
+// ══════════════════════════════════════════════════════════
+
+async function addLog(text) {
+  const timestamp = Date.now();
+  const logId = `log_${timestamp}_${Math.random().toString(36).substr(2, 9)}`;
+  const logData = { text, timestamp };
+
+  if (db && !isOffline) {
+    try {
+      await set(ref(db, `logs/${logId}`), logData);
+    } catch (e) {
+      console.error("Failed to save log to Firebase:", e);
+    }
+  } else {
+    localLogs.push(logData);
+    renderLogs(localLogs);
+  }
+}
+
+function renderLogs(logList) {
+  const logsEl = document.getElementById("activity-log");
+  if (!logsEl) { return; }
+
+  logsEl.innerHTML = "";
+  if (logList.length === 0) {
+    logsEl.innerHTML = `<div class="empty-state">No logs yet.</div>`;
+    return;
+  }
+
+  logList.forEach(log => {
+    const el = document.createElement("div");
+    el.className = "log-entry";
+
+    const timeStr = new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+    el.innerHTML = `
+      <span class="log-time">[${timeStr}]</span>
+      <span class="log-text">${escapeHtml(log.text)}</span>
+    `;
+    logsEl.appendChild(el);
+  });
+
+  // Auto scroll to bottom
+  logsEl.scrollTop = logsEl.scrollHeight;
+}
+
+// ══════════════════════════════════════════════════════════
+//  TILE JUMP VALUE RESOLUTION (D1/D5)
+// ══════════════════════════════════════════════════════════
+
+function getTileJump(pos, type) {
+  // Hardcoded jumps map (based on the default and expanded 150-tile layout)
+  const JUMPS = {
+    // Boosts (forward jumps)
+    6: 3,    // 6 -> 9 (as customized)
+    14: 2,   // 14 -> 16 (as customized)
+    24: 3,  // 24 -> 27
+    37: 1,   // 37 -> 38
+    45: 2,  // 45 -> 47
+    55: 2,   // 55 -> 57
+    63: 2,   // 63 -> 65
+    71: 1,  // 71 -> 72
+    84: 2,  // 84 -> 86
+    96: 2,   // 96 -> 98
+    103: 1, // 103 -> 104
+    115: 2, // 115 -> 117
+
+    // Blocks (backward jumps)
+    18: -2, // 18 -> 16 (START)
+    31: -4, // 31 -> 27
+    50: -3, // 50 -> 47
+    60: -3, // 60 -> 57
+    66: -4,  // 66 -> 62
+    76: -2, // 76 -> 74
+    87: -4, // 87 -> 83
+    92: -2,  // 92 -> 90
+    106: -2, // 106 -> 104
+    113: -3,  // 113 -> 110
+  };
+
+  if (JUMPS[pos] !== undefined) {
+    return JUMPS[pos];
+  }
+
+  // Dynamic fallback calculation for custom layout positions edited by the admin
+  if (type === "boost") {
+    const boosts = [...tileLayout.boost].sort((a, b) => a - b);
+    const nextBoost = boosts.find(b => b > pos);
+    return nextBoost ? (nextBoost - pos) : 10;
+  } else if (type === "block") {
+    const blocks = [...tileLayout.block].sort((a, b) => a - b);
+    const prevBlock = [...blocks].reverse().find(b => b < pos);
+    return prevBlock ? (prevBlock - pos) : (1 - pos);
+  }
+  return 0;
 }
