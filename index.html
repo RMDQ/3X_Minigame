@@ -24,98 +24,139 @@
 <!-- ═══════════════════════════════════════════════════════════ MAIN LAYOUT -->
 <div class="main-layout">
 
-  <!-- ──────────────────────────────── BOARD AREA -->
-  <div class="board-wrapper">
-    <div class="board-scaler">
-      <div id="board" class="board">
-        <!-- Rendered by JS -->
-      </div>
+  <!-- Content area for Board and Admin Panel (bottom) -->
+  <div class="content-area">
+    <!-- ──────────────────────────────── BOARD AREA -->
+    <div class="board-wrapper">
+      <div class="board-scaler">
+        <!-- Legend -->
+        <div class="legend">
+          <div class="legend-item">
+            <div class="tile tile-basic legend-tile"></div>
+            <div class="legend-text">
+              <strong>基础格</strong>
+              <span>无特殊效果，正常停留。</span>
+            </div>
+          </div>
+          <div class="legend-item">
+            <div class="tile tile-boost legend-tile"><span class="tile-icon">»</span></div>
+            <div class="legend-text">
+              <strong class="boost-text">加速格</strong>
+              <span>直接前进到下一个加速格！</span>
+            </div>
+          </div>
+          <div class="legend-item">
+            <div class="tile tile-block legend-tile"><span class="tile-icon">🚧</span></div>
+            <div class="legend-text">
+              <strong class="block-text">阻碍格</strong>
+              <span>遭遇阻碍！后退到上一个阻碍格！</span>
+            </div>
+          </div>
+          <div class="legend-item">
+            <div class="tile tile-treasure legend-tile"><span class="tile-icon">📦</span></div>
+            <div class="legend-text">
+              <strong class="treasure-text">宝箱格</strong>
+              <span>发现能量宝箱！抽取 Bonus 卡，获得奖励！</span>
+            </div>
+          </div>
+          <div class="legend-item">
+            <div class="tile tile-challenge legend-tile"><span class="tile-icon">🏆</span></div>
+            <div class="legend-text">
+              <strong class="challenge-text">挑战格</strong>
+              <span>迎接挑战！完成挑战才能停留；挑战失败则回到掷骰子前的位置，重新来过！</span>
+            </div>
+          </div>
+          <div class="legend-3x">
+            <div class="legend-3x-title">MISSION 3X</div>
+            <div class="legend-3x-items">
+              <span class="wake-icon">☀</span><span class="wake-text">醒 WAKE</span>
+              <span class="live-icon">🏃</span><span class="live-text">行 LIVE</span>
+              <span class="arise-icon">↑</span><span class="arise-text">兴 ARISE</span>
+            </div>
+          </div>
+        </div>
 
-      <!-- Legend -->
-      <div class="legend">
-        <div class="legend-item">
-          <div class="tile tile-basic legend-tile"></div>
-          <div class="legend-text">
-            <strong>基础格</strong>
-            <span>无特殊效果，正常停留。</span>
-          </div>
-        </div>
-        <div class="legend-item">
-          <div class="tile tile-boost legend-tile"><span class="tile-icon">»</span></div>
-          <div class="legend-text">
-            <strong class="boost-text">加速格</strong>
-            <span>直接前进到下一个加速格！</span>
-          </div>
-        </div>
-        <div class="legend-item">
-          <div class="tile tile-block legend-tile"><span class="tile-icon">🚧</span></div>
-          <div class="legend-text">
-            <strong class="block-text">阻碍格</strong>
-            <span>遭遇阻碍！后退到上一个阻碍格！</span>
-          </div>
-        </div>
-        <div class="legend-item">
-          <div class="tile tile-treasure legend-tile"><span class="tile-icon">📦</span></div>
-          <div class="legend-text">
-            <strong class="treasure-text">宝箱格</strong>
-            <span>发现能量宝箱！抽取 Bonus 卡，获得奖励！</span>
-          </div>
-        </div>
-        <div class="legend-item">
-          <div class="tile tile-challenge legend-tile"><span class="tile-icon">🏆</span></div>
-          <div class="legend-text">
-            <strong class="challenge-text">挑战格</strong>
-            <span>迎接挑战！完成挑战才能停留；挑战失败则回到掷骰子前的位置，重新来过！</span>
-          </div>
-        </div>
-        <div class="legend-3x">
-          <div class="legend-3x-title">MISSION 3X</div>
-          <div class="legend-3x-items">
-            <span class="wake-icon">☀</span><span class="wake-text">醒 WAKE</span>
-            <span class="live-icon">🏃</span><span class="live-text">行 LIVE</span>
-            <span class="arise-icon">↑</span><span class="arise-text">兴 ARISE</span>
-          </div>
+        <div id="board" class="board">
+          <!-- Rendered by JS -->
         </div>
       </div>
     </div>
+
+    <!-- ──────────────────────────────── ADMIN PANEL -->
+    <footer id="admin-panel" class="admin-panel hidden">
+      <div class="admin-header-row">
+        <h2 class="panel-title">Admin Controls</h2>
+        <div class="admin-tabs">
+          <button class="admin-tab-btn active" data-tab="players">Players</button>
+          <button class="admin-tab-btn" data-tab="tiles">Special Tiles</button>
+          <button class="admin-tab-btn" data-tab="system">System</button>
+        </div>
+      </div>
+
+      <!-- Tab 1: Players -->
+      <div id="tab-players" class="admin-tab-content active">
+        <section class="panel-section">
+          <div class="section-header">
+            <h3>Players</h3>
+            <button id="add-player-btn" class="btn btn-primary btn-sm">+ Add Player</button>
+          </div>
+          <div id="player-list" class="player-list">
+            <!-- Rendered by JS -->
+          </div>
+        </section>
+      </div>
+
+      <!-- Tab 2: Special Tiles -->
+      <div id="tab-tiles" class="admin-tab-content">
+        <section class="panel-section">
+          <h3>Special Tiles</h3>
+          <p class="section-hint">Edit tile numbers for each type.</p>
+          <div class="tile-editor">
+            <div>
+              <label class="boost-text">Boost (»)</label>
+              <input id="edit-boost" class="tile-input" type="text" />
+            </div>
+            <div>
+              <label class="block-text">Block (🚧)</label>
+              <input id="edit-block" class="tile-input" type="text" />
+            </div>
+            <div>
+              <label class="treasure-text">Treasure (📦)</label>
+              <input id="edit-treasure" class="tile-input" type="text" />
+            </div>
+            <div>
+              <label class="challenge-text">Challenge (🏆)</label>
+              <input id="edit-challenge" class="tile-input" type="text" />
+            </div>
+          </div>
+          <button id="save-tiles-btn" class="btn btn-primary btn-full">Save Tile Layout</button>
+        </section>
+      </div>
+
+      <!-- Tab 3: System -->
+      <div id="tab-system" class="admin-tab-content">
+        <section class="panel-section danger-zone">
+          <h3>Danger Zone</h3>
+          <button id="reset-game-btn" class="btn btn-danger btn-full">Reset Game</button>
+        </section>
+      </div>
+    </footer>
   </div>
 
-  <!-- ──────────────────────────────── ADMIN PANEL -->
-  <aside id="admin-panel" class="admin-panel hidden">
-    <h2 class="panel-title">Admin Controls</h2>
-
-    <!-- Players list -->
-    <section class="panel-section">
-      <div class="section-header">
-        <h3>Players</h3>
-        <button id="add-player-btn" class="btn btn-primary btn-sm">+ Add Player</button>
-      </div>
-      <div id="player-list" class="player-list">
+  <!-- Sidebar: Leaderboard & Logs -->
+  <aside class="sidebar">
+    <button id="sidebar-toggle-btn" class="sidebar-toggle-btn">›</button>
+    <section class="sidebar-section leaderboard-section">
+      <h3>Leaderboard</h3>
+      <div id="leaderboard-list" class="leaderboard-list">
         <!-- Rendered by JS -->
       </div>
     </section>
-
-    <!-- Tile editor -->
-    <section class="panel-section">
-      <h3>Special Tiles</h3>
-      <p class="section-hint">Edit comma-separated tile numbers for each type.</p>
-      <div class="tile-editor">
-        <label class="boost-text">Boost (»)</label>
-        <input id="edit-boost" class="tile-input" type="text" />
-        <label class="block-text">Block (🚧)</label>
-        <input id="edit-block" class="tile-input" type="text" />
-        <label class="treasure-text">Treasure (📦)</label>
-        <input id="edit-treasure" class="tile-input" type="text" />
-        <label class="challenge-text">Challenge (🏆)</label>
-        <input id="edit-challenge" class="tile-input" type="text" />
+    <section class="sidebar-section logs-section">
+      <h3>Activity Log</h3>
+      <div id="activity-log" class="activity-log">
+        <!-- Rendered by JS -->
       </div>
-      <button id="save-tiles-btn" class="btn btn-primary btn-full">Save Tile Layout</button>
-    </section>
-
-    <!-- Danger zone -->
-    <section class="panel-section danger-zone">
-      <h3>Danger Zone</h3>
-      <button id="reset-game-btn" class="btn btn-danger btn-full">Reset Game</button>
     </section>
   </aside>
 
@@ -170,8 +211,16 @@
       <input id="avatar-image-input" class="modal-input" type="url" placeholder="https://..." />
     </div>
 
-    <label class="modal-label">Starting Position</label>
-    <input id="player-pos-input" class="modal-input" type="number" value="1" min="1" max="120" />
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem;">
+      <div>
+        <label class="modal-label">Starting Position</label>
+        <input id="player-pos-input" class="modal-input" type="number" value="1" min="1" max="150" />
+      </div>
+      <div>
+        <label class="modal-label">Coins</label>
+        <input id="player-coins-input" class="modal-input" type="number" value="0" min="0" />
+      </div>
+    </div>
 
     <div class="modal-actions">
       <button id="player-cancel-btn" class="btn btn-ghost">Cancel</button>
@@ -184,9 +233,9 @@
 <div id="move-modal" class="modal-overlay hidden">
   <div class="modal">
     <h2>Move <span id="move-player-name"></span></h2>
-    <label class="modal-label">New Position (1–120)</label>
+    <label class="modal-label">New Position (1–150)</label>
     <div class="move-input-group">
-      <input id="move-pos-input" class="modal-input" type="number" min="1" max="120" />
+      <input id="move-pos-input" class="modal-input" type="number" min="1" max="150" />
       <div class="quick-step-buttons">
         <button type="button" class="btn btn-ghost quick-step-btn" data-step="-5">-5</button>
         <button type="button" class="btn btn-ghost quick-step-btn" data-step="-1">-1</button>
