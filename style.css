@@ -211,6 +211,10 @@ body {
 }
 
 .board-scaler {
+  display: flex;
+  flex-direction: row;
+  gap: 1.5rem;
+  align-items: flex-start;
   width: max-content;
 }
 
@@ -477,13 +481,14 @@ body {
    ══════════════════════════════════════════════════════════ */
 .legend {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 1rem;
-  margin-top: 1rem;
   background: var(--bg-panel);
   border: 1px solid var(--border-glow);
   border-radius: 10px;
-  padding: 1rem 1.2rem;
+  padding: 1.2rem;
+  width: 260px;
+  flex-shrink: 0;
 }
 
 .legend-item {
@@ -537,8 +542,9 @@ body {
   flex-direction: column;
   gap: 0.4rem;
   justify-content: center;
-  border-left: 1px solid var(--border-glow);
-  padding-left: 1rem;
+  border-top: 1px solid var(--border-glow);
+  padding-top: 1rem;
+  margin-top: 0.2rem;
   min-width: 140px;
 }
 
@@ -595,7 +601,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  max-height: 250px;
+  max-height: 400px;
   flex-shrink: 0;
   overflow-y: auto;
 }
@@ -689,7 +695,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  max-height: 140px;
+  max-height: 280px;
   overflow-y: auto;
   padding-right: 5px;
 }
@@ -1293,6 +1299,26 @@ body {
   .tile-number {
     font-size: 0.5rem;
   }
+
+  .board-scaler {
+    flex-direction: column;
+    width: 100%;
+    gap: 1rem;
+  }
+
+  .legend {
+    flex-flow: row wrap;
+    width: 100%;
+    margin-top: 1rem;
+  }
+
+  .legend-3x {
+    border-top: none;
+    border-left: 1px solid var(--border-glow);
+    padding-top: 0;
+    padding-left: 1rem;
+    margin-top: 0;
+  }
 }
 
 @media (width <=600px) {
@@ -1308,5 +1334,14 @@ body {
 
   .legend {
     flex-direction: column;
+    width: 100%;
+  }
+
+  .legend-3x {
+    border-left: none;
+    border-top: 1px solid var(--border-glow);
+    padding-left: 0;
+    padding-top: 1rem;
+    margin-top: 0.2rem;
   }
 }
