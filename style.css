@@ -223,9 +223,9 @@ body {
    ══════════════════════════════════════════════════════════ */
 .board {
   display: grid;
-  grid-template-columns: repeat(27, var(--tile-size));
-  /* 25 tiles + 2 end-caps/corners */
-  grid-template-rows: repeat(6, var(--tile-size));
+  grid-template-columns: repeat(17, var(--tile-size));
+  /* 15 tiles + 2 end-caps/corners */
+  grid-template-rows: repeat(10, var(--tile-size));
   gap: var(--tile-gap);
   background: #03091a;
   border: 2px solid var(--cyan-dim);
@@ -265,11 +265,11 @@ body {
 }
 
 .tile-jump-badge {
-  font-size: 0.6rem;
+  font-size: 1.2rem;
   font-family: var(--font-mono);
   position: absolute;
-  top: 3px;
-  right: 4px;
+  top: 1px;
+  right: 3px;
   line-height: 1;
   font-weight: bold;
 }
@@ -1344,4 +1344,52 @@ body {
     padding-top: 1rem;
     margin-top: 0.2rem;
   }
+}
+
+/* ══════════════════════════════════════════════════════════
+   CARD DRAW MODAL STYLES
+   ══════════════════════════════════════════════════════════ */
+.card-draw-modal-content {
+  border-width: 2px;
+  background: linear-gradient(135deg, var(--bg-panel) 0%, #050d1a 100%);
+}
+
+.card-text-box {
+  background: #0006;
+  border: 1px solid var(--border-glow);
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin: 1rem 0;
+  text-align: center;
+  box-shadow: inset 0 0 20px #000c;
+}
+
+#card-draw-text {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--text-bright);
+  line-height: 1.5;
+  font-family: var(--font-main);
+}
+
+/* ══════════════════════════════════════════════════════════
+   CARD EDITOR
+   ══════════════════════════════════════════════════════════ */
+.card-input {
+  background: var(--bg-tile);
+  border: 1px solid var(--border-glow);
+  border-radius: 4px;
+  color: var(--text-bright);
+  font-size: 0.8rem;
+  padding: 0.5rem;
+  width: 100%;
+  font-family: var(--font-main);
+  resize: vertical;
+  margin-top: 0.3rem;
+  line-height: 1.4;
+}
+
+.card-input:focus {
+  outline: none;
+  border-color: var(--cyan);
 }

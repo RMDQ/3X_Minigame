@@ -50,10 +50,6 @@ window.FIREBASE_CONFIG = {
 
 Or just open `index.html` directly in a browser for local use (requires a web server due to ES modules — use VS Code Live Server, `npx serve .`, etc.).
 
-Test:
-```
-npx -y http-server
-```
 
 ### 4. Set the admin passphrase
 
@@ -100,3 +96,17 @@ Tile positions can be edited live by the admin without redeploying.
 - **HTML / CSS / JavaScript** — no build step, no npm
 - **Firebase Realtime Database** — real-time sync (free Spark plan)
 - **GitHub Pages** — free static hosting
+
+## Useful Dev Commands
+Test:
+```
+npx -y http-server
+```
+
+Clear Cache: (useful command)
+Ctrl + F5
+
+CI test:
+```
+npm run lint:js && npm run lint:css && npm run lint:html
+```
