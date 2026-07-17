@@ -17,10 +17,45 @@ try {
 
 // ── Default tile layout (from board image) ─────────────────
 const DEFAULT_TILES = {
-  boost: [6, 14, 24, 37, 45, 55, 63, 71, 84, 96, 103, 115],
-  block: [18, 31, 50, 60, 66, 76, 87, 92, 106, 113],
-  treasure: [8, 26, 34, 42, 52, 58, 68, 78, 89, 94, 99, 111],
-  challenge: [11, 22, 40, 46, 48, 73, 82, 97, 108, 116, 118],
+  boost: [6, 14, 24, 37, 45, 55, 63, 71, 84, 96, 103, 115, 124, 133, 145, 148],
+  block: [18, 31, 50, 60, 66, 76, 81, 87, 92, 106, 113, 120, 122, 135],
+  treasure: [8, 26, 34, 42, 52, 68, 78, 89, 111, 128, 142],
+  challenge: [11, 22, 40, 46, 48, 73, 82, 97, 99, 108, 116, 118, 130, 137, 140],
+};
+
+// ── Card Decks ─────────────────────────────────────────────
+const DEFAULT_CARDS = {
+  treasure: [
+    "获得5、10、15金币",
+    "免费获得一次普通骰",
+    "免费获得一次黄金骰（任意数字）",
+    "半价购买骰子",
+    "获得重掷卡一张",
+    "获得加速卡一张（+3、+5、+1）",
+    "获得保护卡一张",
+    "下一次阻碍格无效",
+    "掷骰结果+2（不能分开用）",
+  ],
+  challenge: [
+    "语言——全组一起背诵裁判选的经文",
+    "语言——说出所有保罗书信",
+    "语言——说出耶稣十二门徒其中10位",
+    "语言——说出任意8个以色列支派",
+    "语言——说出圣灵的果子",
+    "语言——说出十诫其中8条",
+    "语言——说出十灾其中8个",
+    "语言——全员一起背使徒信经",
+    "动作——全组完成10个波比跳",
+    "动作——全组单脚站立30秒",
+    "动作——全组一起唱营会主题歌",
+    "动作——全组30秒内吃10个榴莲糖（不能吐出来）",
+    "动作——全组30秒内喝完10杯苦瓜汁（不能吐出来）",
+    "动作——全组30秒内吃10个 缺牙齿（辣的款）",
+    "动作——全组累积投壶5/10个以上（每人一次）",
+    "动作——掷骰子三次，累积11分以上通过挑战",
+    "npc挑战——每个人轮流和裁判来三次“一二三 看这边”，六个人以上获胜即可停留在该棋子",
+    "npc挑战——和裁判进行数字比大小（7/10通过）"
+  ]
 };
 
 // ── Avatar color presets ───────────────────────────────────
@@ -34,6 +69,7 @@ let isAdmin = false;
 let isOffline = false; // true when Firebase is unreachable
 let players = {};     // { id: { name, color, position, coins, avatarType, avatarValue } }
 let tileLayout = { ...DEFAULT_TILES };
+let cardDecks = { ...DEFAULT_CARDS};
 let localLogs = [];   // for local fallback in offline mode
 let editingPlayerId = null; // for add/edit modal
 let movingPlayerId = null;
@@ -90,7 +126,7 @@ const effectTitle = document.getElementById("effect-title");
 const effectMessage = document.getElementById("effect-message");
 const effectCancelBtn = document.getElementById("effect-cancel-btn");
 const effectConfirmBtn = document.getElementById("effect-confirm-btn");
-
+const cardDrawCloseBtn = document.getElementById("card-draw-close-btn");
 
 // Tile editor
 const editBoost = document.getElementById("edit-boost");
@@ -100,6 +136,11 @@ const editChallenge = document.getElementById("edit-challenge");
 const saveTilesBtn = document.getElementById("save-tiles-btn");
 const resetGameBtn = document.getElementById("reset-game-btn");
 const addPlayerBtn = document.getElementById("add-player-btn");
+
+// Card editor
+const editTreasureCards = document.getElementById("edit-treasure-cards");
+const editChallengeCards = document.getElementById("edit-challenge-cards");
+const saveCardsBtn = document.getElementById("save-cards-btn");
 
 // ══════════════════════════════════════════════════════════
 //  BOARD RENDERING
@@ -118,10 +159,10 @@ function getTileType(num) {
 // Row 2 (21-40): R→L → tile 40 at col 2, tile 21 at col 21
 // etc.
 function tileGridPosition(num) {
-  const row = Math.ceil(num / 25);         // 1-6
-  const offset = (num - 1) % 25;             // 0-24 within the row
+  const row = Math.ceil(num / 15);         // 1-10
+  const offset = (num - 1) % 15;             // 0-14 within the row
   const ltr = (row % 2 === 1);            // odd rows go left→right
-  const col = ltr ? offset + 2 : 26 - offset; // grid col (1-indexed; col 1 = start/finish cap & even row indicators, col 27 = odd row indicators)
+  const col = ltr ? offset + 2 : 16 - offset; // grid col (1-indexed; col 1 = start/finish cap & even row indicators, col 27 = odd row indicators)
   return { row, col };
 }
 
@@ -141,19 +182,23 @@ function buildBoard() {
   startEl.innerHTML = `<span class="cap-label">START</span><span class="cap-arrows">>>>></span>`;
   place(startEl, 1, 1);
 
-  // ── Finish cap (row 6, col 1) ──
+  // ── Finish cap (row 10, col 1) ──
   const finishEl = document.createElement("div");
   finishEl.className = "tile tile-finish";
   finishEl.innerHTML = `<span class="cap-number">150</span><span class="cap-label">FINISH</span>`;
-  place(finishEl, 6, 1);
+  place(finishEl, 10, 1);
 
   // ── Corner arrows between rows ──
   const corners = [
-    { row: 1, col: 27, arrow: "↓" },  // end of row 1 (right side)
+    { row: 1, col: 17, arrow: "↓" },  // end of row 1 (right side)
     { row: 2, col: 1, arrow: "↓" },   // end of row 2 (left side)
-    { row: 3, col: 27, arrow: "↓" },  // end of row 3 (right side)
+    { row: 3, col: 17, arrow: "↓" },  // end of row 3 (right side)
     { row: 4, col: 1, arrow: "↓" },   // end of row 4 (left side)
-    { row: 5, col: 27, arrow: "↓" },  // end of row 5 (right side)
+    { row: 5, col: 17, arrow: "↓" },  // end of row 5 (right side)
+    { row: 6, col: 1, arrow: "↓" },   // end of row 6 (left side)
+    { row: 7, col: 17, arrow: "↓" },  // end of row 7 (right side)
+    { row: 8, col: 1, arrow: "↓" },   // end of row 8 (left side)
+    { row: 9, col: 17, arrow: "↓" },  // end of row 9 (right side)
   ];
   corners.forEach(({ row, col, arrow }) => {
     const el = document.createElement("div");
@@ -283,6 +328,28 @@ function startListeners() {
     const logList = Object.values(data).sort((a, b) => a.timestamp - b.timestamp);
     renderLogs(logList);
   });
+
+  // Card Decks listeners
+  onValue(ref(db, "cardDecks"), snap => {
+    const data = snap.val();
+    if (data) {
+      cardDecks = {
+        treasure: data.treasure ?? DEFAULT_CARDS.treasure,
+        challenge: data.challenge ?? DEFAULT_CARDS.challenge,
+      };
+      if (isAdmin) { populateCardEditor(); }
+    }
+  });
+
+  // Active Card Draw listener (E2)
+  onValue(ref(db, "activeCardDraw"), snap => {
+    const data = snap.val();
+    if (data && data.status === "active") {
+      showCardDrawModal(data.playerName, data.cardType, data.cardText);
+    } else {
+      closeCardDrawModal();
+    }
+  });
 }
 
 // ══════════════════════════════════════════════════════════
@@ -292,6 +359,11 @@ function startListeners() {
 function enterAdminMode() {
   isAdmin = true;
   sessionStorage.setItem("mission3x_admin", "1");
+
+  const url = new URL(window.location);
+  url.searchParams.set("admin", "1");
+  window.history.replaceState({}, '', url);
+
   viewBadge.textContent = "ADMIN VIEW";
   viewBadge.className = "view-badge admin-badge";
   adminToggleBtn.classList.add("hidden");
@@ -299,11 +371,17 @@ function enterAdminMode() {
   adminPanel.classList.remove("hidden");
   renderAdminPlayerList();
   populateTileEditor();
+  populateCardEditor();
 }
 
 function exitAdminMode() {
   isAdmin = false;
   sessionStorage.removeItem("mission3x_admin");
+
+  const url = new URL(window.location);
+  url.searchParams.delete("admin");
+  window.history.replaceState({}, '', url);
+
   viewBadge.textContent = "USER VIEW";
   viewBadge.className = "view-badge user-badge";
   adminToggleBtn.classList.remove("hidden");
@@ -632,6 +710,12 @@ let effectTargetPos = null;
 function triggerTileEffectCheck(playerId, playerName, pos) {
   if (!isAdmin) { return; } // Only prompt if admin is operating
   const type = getTileType(pos);
+
+  if (type === "treasure" || type === "challenge") {
+    triggerCardDraw(playerId, playerName, type);
+    return;
+  }
+
   if (type !== "boost" && type !== "block") { return; }
 
   const offset = getTileJump(pos, type);
@@ -729,6 +813,51 @@ saveTilesBtn.addEventListener("click", async () => {
     buildBoard();
   }
 });
+
+// ══════════════════════════════════════════════════════════
+//  CARD EDITOR
+// ══════════════════════════════════════════════════════════
+
+function populateCardEditor() {
+  if (editTreasureCards && cardDecks.treasure) {
+    editTreasureCards.value = cardDecks.treasure.join("\n");
+  }
+  if (editChallengeCards && cardDecks.challenge) {
+    editChallengeCards.value = cardDecks.challenge.join("\n");
+  }
+}
+
+saveCardsBtn.addEventListener("click", async () => {
+    const originalText = saveCardsBtn.innerText;
+    saveCardsBtn.innerText = "Saved!";
+    saveCardsBtn.style.background = "var(--green)"; 
+    saveCardsBtn.disabled = true;
+
+    // Helper to parse text area: split by line, trim whitespace, and remove empty lines
+    const parseCards = (str) => str.split("\n").map(s => s.trim()).filter(s => s !== "");
+    
+    const newDecks = {
+      treasure: parseCards(editTreasureCards.value),
+      challenge: parseCards(editChallengeCards.value),
+    };
+
+    addLog("Card decks updated by Admin.");
+    
+    if (db && !isOffline) {
+      await set(ref(db, "cardDecks"), newDecks);
+    } else {
+      cardDecks = newDecks;
+      populateCardEditor();
+    }
+
+    setTimeout(() => {
+      saveCardsBtn.innerText = originalText;
+      saveCardsBtn.style.background = ""; 
+      saveCardsBtn.disabled = false;
+    }, 1500);
+  });
+
+
 
 // ══════════════════════════════════════════════════════════
 //  RESET GAME
@@ -857,6 +986,15 @@ document.querySelectorAll(".admin-tab-btn").forEach(btn => {
     });
   });
 });
+
+// Restore admin session from URL param or sessionStorage
+const urlParams = new URLSearchParams(window.location.search);
+const hasAdminParam = urlParams.get("admin") === "1";
+const hasAdminSession = sessionStorage.getItem("mission3x_admin") === "1";
+
+if (hasAdminParam || hasAdminSession) {
+  setTimeout(enterAdminMode, 100);
+}
 
 // ══════════════════════════════════════════════════════════
 //  COINS ADJUSTMENT (D2)
@@ -996,8 +1134,8 @@ function getTileJump(pos, type) {
   // Hardcoded jumps map (based on the default and expanded 150-tile layout)
   const JUMPS = {
     // Boosts (forward jumps)
-    6: 3,    // 6 -> 9 (as customized)
-    14: 2,   // 14 -> 16 (as customized)
+    6: 3,    // 6 -> 9
+    14: 2,   // 14 -> 16
     24: 3,  // 24 -> 27
     37: 1,   // 37 -> 38
     45: 2,  // 45 -> 47
@@ -1008,18 +1146,27 @@ function getTileJump(pos, type) {
     96: 2,   // 96 -> 98
     103: 1, // 103 -> 104
     115: 2, // 115 -> 117
+    124: 2, // 124 -> 126
+    133: 5, // 133 -> 138
+    145: 1, // 145 -> 146
+    148: 2, // 148 -> 150
+
 
     // Blocks (backward jumps)
-    18: -2, // 18 -> 16 (START)
+    18: -2, // 18 -> 16
     31: -4, // 31 -> 27
     50: -3, // 50 -> 47
     60: -3, // 60 -> 57
     66: -4,  // 66 -> 62
     76: -2, // 76 -> 74
+    81: -2, // 81 -> 79
     87: -4, // 87 -> 83
     92: -2,  // 92 -> 90
     106: -2, // 106 -> 104
-    113: -3,  // 113 -> 110
+    113: -3, // 113 -> 110
+    120: -3, // 120 -> 117 
+    122: -1, // 122 -> 121
+    135: -1, // 135 -> 134
   };
 
   if (JUMPS[pos] !== undefined) {
@@ -1037,4 +1184,76 @@ function getTileJump(pos, type) {
     return prevBlock ? (prevBlock - pos) : (1 - pos);
   }
   return 0;
+}
+
+// ══════════════════════════════════════════════════════════
+//  TREASURE & CHALLENGE CARDS (E1/E2)
+// ══════════════════════════════════════════════════════════
+
+async function triggerCardDraw(playerId, playerName, type) {
+  if (!isAdmin) { return; } 
+
+  const deck = cardDecks[type];
+  if (!deck || deck.length === 0) { return; }
+
+  // Randomly select a card
+  const randomIdx = Math.floor(Math.random() * deck.length);
+  const cardText = deck[randomIdx];
+
+  const drawData = {
+    playerName,
+    cardType: type,
+    cardText,
+    status: "active",
+    timestamp: Date.now()
+  };
+
+  addLog(`${playerName} drew ${type === 'treasure' ? 'Treasure' : 'Challenge'}: ${cardText}`);
+
+  if (db && !isOffline) {
+    await set(ref(db, "activeCardDraw"), drawData);
+  } else {
+    // Offline/Demo fallback triggers local modal instantly
+    showCardDrawModal(playerName, type, cardText);
+  }
+}
+
+function showCardDrawModal(playerName, cardType, cardText) {
+  // Graceful fallback if the HTML modal elements haven't been added to index.html yet
+  const modal = document.getElementById("card-draw-modal");
+  if (!modal) {
+     console.warn("Card draw modal HTML missing, fallback to alert.");
+     alert(`${playerName} drew a ${cardType} card!\n\n${cardText}`);
+     return;
+  }
+
+  const titleEl = document.getElementById("card-draw-title");
+  const textEl = document.getElementById("card-draw-text");
+  const playerEl = document.getElementById("card-draw-player");
+
+  titleEl.textContent = cardType === "treasure" ? "Treasure! 📦" : "Challenge! 🏆";
+  titleEl.style.color = cardType === "treasure" ? "var(--gold)" : "var(--purple)";
+  textEl.textContent = cardText;
+  playerEl.textContent = playerName;
+
+  modal.classList.remove("hidden");
+}
+
+function closeCardDrawModal() {
+  const modal = document.getElementById("card-draw-modal");
+  if (modal) { modal.classList.add("hidden"); }
+}
+
+// Function to clear active card draw across all clients (Attach this to your modal's close button)
+async function clearActiveCardDraw() {
+  if (db && !isOffline) {
+     await update(ref(db, "activeCardDraw"), { status: "inactive" });
+  } else {
+     closeCardDrawModal();
+  }
+}
+
+// Event listener to close the draw card modal
+if (cardDrawCloseBtn) {
+  cardDrawCloseBtn.addEventListener("click", clearActiveCardDraw);
 }
