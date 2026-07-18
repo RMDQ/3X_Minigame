@@ -140,7 +140,7 @@
         <div id="tab-cards" class="admin-tab-content">
           <section class="panel-section">
             <h3>Card Decks</h3>
-            <p class="section-hint">Edit card text. Add one card per line.</p>
+            <p class="section-hint">Edit card text. Add one card per line. Use "|" to set probability weight (e.g. "获得重掷卡一张 | 5").</p>
             <div style="display: flex; flex-direction: column; gap: 0.8rem;">
               <div>
                 <label class="treasure-text">Treasure Cards (📦)</label>
@@ -308,6 +308,19 @@
       </div>
       <div class="modal-actions" style="justify-content: center; margin-top: 1rem;">
         <button id="card-draw-close-btn" class="btn btn-primary btn-full">Acknowledge & Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inventory Modal -->
+  <div id="inventory-modal" class="modal-overlay hidden">
+    <div class="modal">
+      <h2 id="inventory-player-name">Backpack</h2>
+      <div id="inventory-list" class="inventory-list">
+        <!-- Rendered by JS -->
+      </div>
+      <div class="modal-actions">
+        <button id="inventory-close-btn" class="btn btn-primary btn-full">Close</button>
       </div>
     </div>
   </div>
