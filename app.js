@@ -483,6 +483,9 @@ function renderAdminPlayerList() {
       tokenInner = initials(p.name);
     }
 
+    const todayStr = getTodayString();
+    const hasDrawnToday = p.lastDailyDraw === todayStr;
+
     row.innerHTML = `
       <div class="player-row-token" style="background:${p.color || '#00e5ff'};color:${contrastColor(p.color || '#00e5ff')}">${tokenInner}</div>
       <div class="player-row-info">
@@ -495,6 +498,7 @@ function renderAdminPlayerList() {
         <button class="btn-coin-adjust" data-action="coin-inc" data-id="${id}">+</button>
       </div>
       <div class="player-row-actions">
+        <button class="btn btn-ghost btn-sm" data-action="daily-bonus" data-id="${id}" title="Daily Bonus" ${hasDrawnToday ? 'disabled' : ''}>每日奖励🎁</button>
         <button class="btn btn-ghost btn-sm" data-action="items" data-id="${id}" title="Inventory">🎒</button>
         <button class="btn btn-ghost btn-sm" data-action="move" data-id="${id}">Move</button>
         <button class="btn btn-ghost btn-sm" data-action="edit" data-id="${id}">Edit</button>
@@ -507,6 +511,7 @@ function renderAdminPlayerList() {
     btn.addEventListener("click", () => {
       const id = btn.dataset.id;
       const action = btn.dataset.action;
+      if (action === "daily-bonus") { triggerDailyBonus(id); }
       if (action === "items") { openInventoryModal(id, true); }
       if (action === "move") { openMoveModal(id); }
       if (action === "edit") { openPlayerModal(id); }
@@ -707,6 +712,34 @@ deleteConfirmBtn.addEventListener("click", async () => {
   }
   deleteModal.classList.add("hidden");
 });
+
+// ══════════════════════════════════════════════════════════
+//  DAILY BONUS SYSTEM (F3)
+// ══════════════════════════════════════════════════════════
+
+async function triggerDailyBonus(id) {
+  const p = players[id];
+  if (!p) { return; }
+
+  const todayStr = getTodayString();
+  if (p.lastDailyDraw === todayStr) {
+    return; // Already drawn today (safeguard in case HTML disabled state fails)
+  }
+
+  // 1. Execute the standard treasure draw (handles weighted random, modal, and inventory storage)
+  await triggerCardDraw(id, p.name, "treasure");
+
+  // 2. Log the specific daily action
+  addLog(`${p.name} claimed their Daily Bonus.`);
+
+  // 3. Update the tracking timestamp in Firebase
+  if (db && !isOffline) {
+    await update(ref(db, `players/${id}`), { lastDailyDraw: todayStr });
+  } else {
+    players[id].lastDailyDraw = todayStr;
+    renderAdminPlayerList(); // Refresh the UI to disable the button
+  }
+}
 
 // ══════════════════════════════════════════════════════════
 //  TILE EFFECT AUTOMATION (C1)
@@ -1362,4 +1395,10 @@ async function clearActiveCardDraw() {
 // Event listener to close the draw card modal
 if (cardDrawCloseBtn) {
   cardDrawCloseBtn.addEventListener("click", clearActiveCardDraw);
+}
+
+// Function to format current date cleanly as YYYY-MM-DD
+function getTodayString() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
