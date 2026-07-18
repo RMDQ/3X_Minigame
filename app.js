@@ -142,6 +142,12 @@ const editTreasureCards = document.getElementById("edit-treasure-cards");
 const editChallengeCards = document.getElementById("edit-challenge-cards");
 const saveCardsBtn = document.getElementById("save-cards-btn");
 
+// Inventory modal
+const inventoryModal = document.getElementById("inventory-modal");
+const inventoryPlayerName = document.getElementById("inventory-player-name");
+const inventoryList = document.getElementById("inventory-list");
+const inventoryCloseBtn = document.getElementById("inventory-close-btn");
+
 // ══════════════════════════════════════════════════════════
 //  BOARD RENDERING
 // ══════════════════════════════════════════════════════════
@@ -489,6 +495,7 @@ function renderAdminPlayerList() {
         <button class="btn-coin-adjust" data-action="coin-inc" data-id="${id}">+</button>
       </div>
       <div class="player-row-actions">
+        <button class="btn btn-ghost btn-sm" data-action="items" data-id="${id}" title="Inventory">🎒</button>
         <button class="btn btn-ghost btn-sm" data-action="move" data-id="${id}">Move</button>
         <button class="btn btn-ghost btn-sm" data-action="edit" data-id="${id}">Edit</button>
         <button class="btn btn-danger btn-sm" data-action="delete" data-id="${id}">✕</button>
@@ -500,6 +507,7 @@ function renderAdminPlayerList() {
     btn.addEventListener("click", () => {
       const id = btn.dataset.id;
       const action = btn.dataset.action;
+      if (action === "items") { openInventoryModal(id, true); }
       if (action === "move") { openMoveModal(id); }
       if (action === "edit") { openPlayerModal(id); }
       if (action === "delete") { openDeleteModal(id); }
@@ -1049,6 +1057,9 @@ function renderLeaderboard() {
   }
 
   sorted.forEach((p, idx) => {
+    leaderboardListEl.querySelectorAll(".btn-view-items").forEach(btn => {
+    btn.addEventListener("click", () => openInventoryModal(btn.dataset.id, false));
+    });
     const rank = idx + 1;
     const row = document.createElement("div");
     row.className = `leaderboard-row rank-${rank}`;
@@ -1072,10 +1083,69 @@ function renderLeaderboard() {
       <div class="leaderboard-stats">
         <span class="stat-tile">Tile ${p.position}</span>
         <span class="stat-coins">🪙 ${p.coins}</span>
+        <button class="btn btn-ghost btn-sm btn-view-items" data-id="${p.id}" title="View Backpack">🎒 ${(p.items || []).length}</button>
       </div>
     `;
     leaderboardListEl.appendChild(row);
   });
+}
+
+// ══════════════════════════════════════════════════════════
+//  INVENTORY SYSTEM (F1 / F2)
+// ══════════════════════════════════════════════════════════
+
+if (inventoryCloseBtn) {
+  inventoryCloseBtn.addEventListener("click", () => inventoryModal.classList.add("hidden"));
+}
+
+function openInventoryModal(id, isEditMode) {
+  const p = players[id];
+  if (!p) { return; }
+  
+  inventoryPlayerName.textContent = `${p.name}'s Backpack`;
+  inventoryList.innerHTML = "";
+  const items = p.items || [];
+
+  if (items.length === 0) {
+    inventoryList.innerHTML = `<div class="empty-inventory">No items yet.</div>`;
+  } else {
+    items.forEach((item, index) => {
+      const row = document.createElement("div");
+      row.className = "inventory-item-row";
+      row.innerHTML = `<div class="item-text">${escapeHtml(item)}</div>`;
+      
+      if (isEditMode && isAdmin) {
+        const delBtn = document.createElement("button");
+        delBtn.className = "btn btn-danger btn-sm";
+        delBtn.textContent = "✕";
+        delBtn.onclick = () => removePlayerItem(id, index, item);
+        row.appendChild(delBtn);
+      }
+      inventoryList.appendChild(row);
+    });
+  }
+  inventoryModal.classList.remove("hidden");
+}
+
+async function removePlayerItem(id, index, itemText) {
+  const p = players[id];
+  if (!p || !p.items) { return; }
+  
+  const newItems = [...p.items];
+  newItems.splice(index, 1); // Remove the item
+  
+  addLog(`${p.name} used/lost item: ${itemText}`);
+  
+  if (db && !isOffline) {
+    await update(ref(db, `players/${id}`), { items: newItems });
+  } else {
+    players[id].items = newItems;
+    renderLeaderboard();
+    renderAdminPlayerList();
+  }
+  
+  // Refresh modal UI
+  openInventoryModal(id, true);
 }
 
 // ══════════════════════════════════════════════════════════
@@ -1196,9 +1266,26 @@ async function triggerCardDraw(playerId, playerName, type) {
   const deck = cardDecks[type];
   if (!deck || deck.length === 0) { return; }
 
-  // Randomly select a card
-  const randomIdx = Math.floor(Math.random() * deck.length);
-  const cardText = deck[randomIdx];
+  // Randomly select a card (with weighted probability)
+  let totalWeight = 0;
+  const parsedDeck = deck.map(line => {
+    const parts = line.split('|');
+    const text = parts[0].trim();
+    const weight = parts.length > 1 ? (parseInt(parts[1].trim()) || 1) : 1;
+    totalWeight += weight;
+    return { text, weight };
+  });
+
+  let randomVal = Math.random() * totalWeight;
+  let cardText = parsedDeck[0].text; 
+
+  for (const card of parsedDeck) {
+    randomVal -= card.weight;
+    if (randomVal <= 0) {
+      cardText = card.text;
+      break;
+    }
+  }
 
   const drawData = {
     playerName,
@@ -1210,11 +1297,30 @@ async function triggerCardDraw(playerId, playerName, type) {
 
   addLog(`${playerName} drew ${type === 'treasure' ? 'Treasure' : 'Challenge'}: ${cardText}`);
 
+  let newItems = null;
+  if (type === "treasure") {
+    const p = players[playerId];
+    if (p) {
+      newItems = p.items ? [...p.items, cardText] : [cardText];
+      addLog(`${playerName} received item: ${cardText}`);
+    }
+  }
+
   if (db && !isOffline) {
     await set(ref(db, "activeCardDraw"), drawData);
+
+    if (newItems) {
+      await update(ref(db, `players/${playerId}`), { items: newItems });
+    }
   } else {
     // Offline/Demo fallback triggers local modal instantly
     showCardDrawModal(playerName, type, cardText);
+
+    if (newItems) {
+      players[playerId].items = newItems;
+      renderLeaderboard();
+      renderAdminPlayerList();
+    }
   }
 }
 

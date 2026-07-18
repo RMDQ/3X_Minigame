@@ -6,7 +6,7 @@ The v1 implementation is merged to `main`. The core product is fully functional:
 
 | Feature | Status |
 |---|---|
-| 120-tile boustrophedon board | ✅ |
+| 150-tile boustrophedon board | ✅ |
 | 5 tile types with neon styling | ✅ |
 | START / FINISH end-caps + row arrows | ✅ |
 | Firebase Realtime Database sync | ✅ |
@@ -24,15 +24,17 @@ The v1 implementation is merged to `main`. The core product is fully functional:
 | Quick-step move buttons (B2) | ✅ |
 | Token overflow cap (B3) | ✅ |
 | Remove dead child import (B5) | ✅ |
+| URL-based view routing (C3) | ✅ |
+| Database-Backed Card Decks & Admin Editor (E1) | ✅ |
+| Card Drawing popup animations (E2) | ✅ |
 
 ---
 
 ## Known Issues to Fix
 
-### 1. Admin session restore after Firebase connects
-**File:** `app.js:608`
-When the page reloads with `sessionStorage.getItem("mission3x_admin") === "1"`, `enterAdminMode()` is called after 100ms. But if Firebase is reachable this time, `isOffline` is still false and write operations will work — but the `startListeners()` call happened before the session restore, so the admin player list won't be populated correctly on restore.
-**Fix:** Ensure `renderAdminPlayerList()` is called after Firebase's initial `players` snapshot fires, not just on `enterAdminMode()`.
+### 1. Admin session restore after Firebase connects (Resolved ✅)
+**File:** `app.js`
+The admin session restore issue has been resolved by implementing URL-based view routing (`?admin=1`).
 
 ### 2. Dead import (Fixed ✅)
 **File:** `app.js:6`
@@ -78,6 +80,10 @@ One-time tasks the project owner must complete before the site is live.
     "tileLayout": {
       ".read": true,
       ".write": true
+    },
+    "cardDecks": {
+      ".read": true,
+      ".write": true
     }
   }
 }
@@ -119,7 +125,7 @@ When a player lands on a Boost or Block tile, offer the admin a one-click confir
 Replace the shared passphrase with Firebase Anonymous Auth + a server-side admin flag. Prevents access if the passphrase leaks.
 - Requires: Firebase Auth enabled, Security Rules updated, `app.js` auth flow rewritten
 
-#### C3. URL-based view routing
+#### C3. URL-based view routing ✅
 Support `?admin=1` so admin bookmarks survive tab closes (currently only `sessionStorage`).
 - **File:** `app.js` boot + `enterAdminMode` / `exitAdminMode`
 
@@ -135,7 +141,7 @@ When a player reaches tile 150, trigger a confetti animation on all connected sc
 
 ### Phase D — New Feature Requirements (Current Scope) 🚀
 
-#### D1. Expand Board to 150 Tiles
+#### D1. Expand Board to 150 Tiles ✅
 - **Goal:** Expand the board layout from 120 tiles to 150 tiles.
 - **Requirements:**
   - Adjust grid calculation logic (e.g. from 22x6 grid layout to a 22x8 or 26x6 grid to fit 150 tiles + START/FINISH).
@@ -187,6 +193,36 @@ When a player reaches tile 150, trigger a confetti animation on all connected sc
   - Log the card draw events in the Activity Log feed (e.g. `Group A drew Challenge: [Text]`).
 - **Files:** `app.js`, `index.html`, `style.css`
 
+#### E3. Weighted Card Probabilities
+- **Goal:** Allow admins to configure the exact probability of specific cards appearing in the draw pool, making rare cards harder to get and common cards more frequent.
+- **Requirements:**
+  - **Admin UI Hint:** Update the hint text above the textareas in the Admin Panel (`#tab-cards`) to inform admins of the weight syntax: `"Add a weight by appending '| number' (e.g., 'Gain 5 coins | 10'). Default weight is 1."`
+  - **Draw Logic Overhaul:** Modify the `triggerCardDraw` function in `app.js`. Instead of `Math.floor(Math.random() * deck.length)`, parse the current deck array on the fly:
+    1. Map each string to an object: `{ text: "...", weight: N }` by splitting the string by the `|` delimiter.
+    2. Sum the total weight of all cards in the deck.
+    3. Generate a random threshold (`Math.random() * totalWeight`).
+    4. Iterate through the mapped cards, subtracting their weight from the threshold until it drops below zero, yielding the selected card.
+  - **Fallback:** If an admin typos the weight (e.g., `Card | abc`), the parser must default the weight to `1` using `parseInt()` and a logical OR fallback (`|| 1`).
+- **Files:** `app.js`, `index.html`
+
+---
+
+### Phase F — Inventory System (Next Scope)
+
+#### F1. Player Item Tracking
+- **Goal:** Keep track of every player's treasure items.
+- **Requirements:**
+  - Extend the `players` database schema to include an `items` array.
+  - Automatically add treasure cards to a player's inventory upon drawing.
+- **Files:** `app.js`
+
+#### F2. Public Visibility & Admin Control
+- **Goal:** Allow users to see items and admins to manage them.
+- **Requirements:**
+  - Add an inventory viewer accessible from the Leaderboard.
+  - Add an inventory editor in the Admin panel allowing admins to delete used/expired items.
+  - Log item removals in the Activity Log.
+- **Files:** `index.html`, `app.js`, `style.css`
 ---
 
 ## File Map
