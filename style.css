@@ -346,6 +346,15 @@ body {
   box-shadow: 0 0 16px rgb(255 199 0 / 0.4);
 }
 
+.custom-png-icon {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  vertical-align: middle;
+  /* Optional: Add a drop shadow to match the neon aesthetic */
+  filter: drop-shadow(0 0 4px var(--gold)); 
+}
+
 .tile-challenge {
   background: linear-gradient(135deg, #0e0018 0%, #1a0030 100%);
   border-color: var(--purple-dim);
