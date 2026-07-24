@@ -83,6 +83,7 @@ const viewBadge = document.getElementById("view-badge");
 const adminToggleBtn = document.getElementById("admin-toggle-btn");
 const adminLogoutBtn = document.getElementById("admin-logout-btn");
 const playerListEl = document.getElementById("player-list");
+const logsSectionContainer = document.getElementById("logs-section-container");
 
 // Login modal
 const loginModal = document.getElementById("login-modal");
@@ -232,9 +233,9 @@ function buildBoard() {
       const valStr = jump >= 0 ? `+${jump}` : `${jump}`;
       iconHtml = `<span class="tile-icon">🚧</span><span class="tile-jump-badge">${valStr}</span>`;
     } else if (type === "treasure") {
-      iconHtml = `<span class="tile-icon">📦</span>`;
+      iconHtml = `<span class="tile-icon"><img src="treasure_chest.png" alt="Treasure" class="custom-png-icon" /></span>`;
     } else if (type === "challenge") {
-      iconHtml = `<span class="tile-icon">🏆</span>`;
+      iconHtml = `<span class="tile-icon">⚔️</span>`;
     }
 
     el.innerHTML = `<span class="tile-number">${n}</span>${iconHtml}<div class="token-stack"></div>`;
@@ -375,6 +376,8 @@ function enterAdminMode() {
   adminToggleBtn.classList.add("hidden");
   adminLogoutBtn.classList.remove("hidden");
   adminPanel.classList.remove("hidden");
+  logsSectionContainer.classList.remove("hidden");
+
   renderAdminPlayerList();
   populateTileEditor();
   populateCardEditor();
@@ -393,6 +396,7 @@ function exitAdminMode() {
   adminToggleBtn.classList.remove("hidden");
   adminLogoutBtn.classList.add("hidden");
   adminPanel.classList.add("hidden");
+  logsSectionContainer.classList.add("hidden");
 }
 
 adminToggleBtn.addEventListener("click", () => {
@@ -1115,8 +1119,6 @@ function renderLeaderboard() {
       <div class="leaderboard-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
       <div class="leaderboard-stats">
         <span class="stat-tile">Tile ${p.position}</span>
-        <span class="stat-coins">🪙 ${p.coins}</span>
-        <button class="btn btn-ghost btn-sm btn-view-items" data-id="${p.id}" title="View Backpack">🎒 ${(p.items || []).length}</button>
       </div>
     `;
     leaderboardListEl.appendChild(row);

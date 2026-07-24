@@ -55,14 +55,14 @@
               </div>
             </div>
             <div class="legend-item">
-              <div class="tile tile-treasure legend-tile"><span class="tile-icon">📦</span></div>
+              <div class="tile tile-treasure legend-tile"><span class="tile-icon"><img src="treasure_chest.png" alt="Treasure" class="custom-png-icon" /></span></div>
               <div class="legend-text">
                 <strong class="treasure-text">宝箱格</strong>
                 <span>发现能量宝箱！抽取 Bonus 卡，获得奖励！</span>
               </div>
             </div>
             <div class="legend-item">
-              <div class="tile tile-challenge legend-tile"><span class="tile-icon">🏆</span></div>
+              <div class="tile tile-challenge legend-tile"><span class="tile-icon">⚔️</span></div>
               <div class="legend-text">
                 <strong class="challenge-text">挑战格</strong>
                 <span>迎接挑战！完成挑战才能停留；挑战失败则回到掷骰子前的位置，重新来过！</span>
@@ -124,11 +124,11 @@
                 <input id="edit-block" class="tile-input" type="text" />
               </div>
               <div>
-                <label class="treasure-text">Treasure (📦)</label>
+                <label class="treasure-text">Treasure (<img src="treasure_chest.png" alt="Treasure" class="custom-png-icon" />)</label>
                 <input id="edit-treasure" class="tile-input" type="text" />
               </div>
               <div>
-                <label class="challenge-text">Challenge (🏆)</label>
+                <label class="challenge-text">Challenge (⚔️)</label>
                 <input id="edit-challenge" class="tile-input" type="text" />
               </div>
             </div>
@@ -143,11 +143,11 @@
             <p class="section-hint">Edit card text. Add one card per line. Use "|" to set probability weight (e.g. "获得重掷卡一张 | 5").</p>
             <div style="display: flex; flex-direction: column; gap: 0.8rem;">
               <div>
-                <label class="treasure-text">Treasure Cards (📦)</label>
+                <label class="treasure-text">Treasure Cards (<img src="treasure_chest.png" alt="Treasure" class="custom-png-icon" />)</label>
                 <textarea id="edit-treasure-cards" class="card-input" rows="4" placeholder="Enter treasure cards here..."></textarea>
               </div>
               <div>
-                <label class="challenge-text">Challenge Cards (🏆)</label>
+                <label class="challenge-text">Challenge Cards (⚔️)</label>
                 <textarea id="edit-challenge-cards" class="card-input" rows="4" placeholder="Enter challenge cards here..."></textarea>
               </div>
             </div>
@@ -174,7 +174,7 @@
           <!-- Rendered by JS -->
         </div>
       </section>
-      <section class="sidebar-section logs-section">
+      <section id="logs-section-container" class="sidebar-section logs-section hidden">
         <h3>Activity Log</h3>
         <div id="activity-log" class="activity-log">
           <!-- Rendered by JS -->

@@ -85,6 +85,19 @@ When a player reaches tile 150, trigger a confetti animation on all connected sc
 - [x] F2. Public Visibility & Admin Control (Leaderboard "Backpack" viewer & Admin delete panel)
 - [x] F3. Daily Bonus Card Draw System (Lazy-reset timestamp logic via `lastDailyDraw`)
 
----
+#### F4. Restrict Activity Log Visibility
+- **Goal:** Hide the real-time activity log from standard users, ensuring only authenticated admins can track game events and item usage.
+- **Requirements:**
+  - **HTML Structure:** Add an `id="logs-section-container"` to the existing `<section class="sidebar-section logs-section">` element and append the `hidden` utility class so it does not render by default.
+  - **Admin Auth Hook:** In `app.js`, capture the new container via `document.getElementById`.
+  - **State Toggling:** Modify the `enterAdminMode()` function to remove the `hidden` class, and modify the `exitAdminMode()` function to add the `hidden` class back, ensuring the log dynamically appears only upon successful passphrase entry.
+- **Files:** `index.html`, `app.js`
 
-## File Map
+#### F5. Simplify Leaderboard UI
+- **Goal:** Remove the coin counts and inventory viewer buttons from the public leaderboard to clean up the interface and maintain privacy for player resources.
+- **Requirements:**
+  - **HTML Template Update:** Inside the `renderLeaderboard()` function in `app.js`, locate the `row.innerHTML` template literal. Delete the `<span class="stat-coins">` and the `<button class="btn-view-items">` elements from the `.leaderboard-stats` container.
+  - **Event Listener Cleanup:** Remove the `querySelectorAll(".btn-view-items")` block and its associated click listener from the `renderLeaderboard()` function, as the button will no longer exist in the DOM.
+  - Note: Admins will still be able to view and manage coins and items from the main Admin Panel player list.
+- **Files:** `app.js`
+---
