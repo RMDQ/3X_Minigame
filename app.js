@@ -17,10 +17,10 @@ try {
 
 // ── Default tile layout (from board image) ─────────────────
 const DEFAULT_TILES = {
-  boost: [6, 14, 24, 37, 45, 55, 63, 71, 84, 96, 103, 115, 124, 133, 145, 148],
-  block: [18, 31, 50, 60, 66, 76, 81, 87, 92, 106, 113, 120, 122, 135],
-  treasure: [8, 26, 34, 42, 52, 68, 78, 89, 111, 128, 142],
-  challenge: [11, 22, 40, 46, 48, 73, 82, 97, 99, 108, 116, 118, 130, 137, 140],
+  boost: [2, 6, 14, 22, 30, 37, 45, 55, 63, 71, 84, 90, 96, 115, 124, 136, 145, 148],
+  block: [18, 25, 31, 36, 41, 44, 48, 51, 53, 59, 61, 66, 70, 76, 81, 87, 92, 101, 106, 113, 120, 122, 135, 141],
+  treasure: [8, 26, 34, 42, 52, 58, 68, 78, 89, 94, 99, 111],
+  // challenge: [11, 22, 40, 46, 48, 73, 82, 97, 99, 108, 116, 118, 130, 137, 140],
 };
 
 // ── Card Decks ─────────────────────────────────────────────
@@ -36,27 +36,36 @@ const DEFAULT_CARDS = {
     "下一次阻碍格无效",
     "掷骰结果+2（不能分开用）",
   ],
-  challenge: [
-    "语言——全组一起背诵裁判选的经文",
-    "语言——说出所有保罗书信",
-    "语言——说出耶稣十二门徒其中10位",
-    "语言——说出任意8个以色列支派",
-    "语言——说出圣灵的果子",
-    "语言——说出十诫其中8条",
-    "语言——说出十灾其中8个",
-    "语言——全员一起背使徒信经",
-    "动作——全组完成10个波比跳",
-    "动作——全组单脚站立30秒",
-    "动作——全组一起唱营会主题歌",
-    "动作——全组30秒内吃10个榴莲糖（不能吐出来）",
-    "动作——全组30秒内喝完10杯苦瓜汁（不能吐出来）",
-    "动作——全组30秒内吃10个 缺牙齿（辣的款）",
-    "动作——全组累积投壶5/10个以上（每人一次）",
-    "动作——掷骰子三次，累积11分以上通过挑战",
-    "npc挑战——每个人轮流和裁判来三次“一二三 看这边”，六个人以上获胜即可停留在该棋子",
-    "npc挑战——和裁判进行数字比大小（7/10通过）"
-  ]
+  // challenge: [
+  //   "语言——全组一起背诵裁判选的经文",
+  //   "语言——说出所有保罗书信",
+  //   "语言——说出耶稣十二门徒其中10位",
+  //   "语言——说出任意8个以色列支派",
+  //   "语言——说出圣灵的果子",
+  //   "语言——说出十诫其中8条",
+  //   "语言——说出十灾其中8个",
+  //   "语言——全员一起背使徒信经",
+  //   "动作——全组完成10个波比跳",
+  //   "动作——全组单脚站立30秒",
+  //   "动作——全组一起唱营会主题歌",
+  //   "动作——全组30秒内吃10个榴莲糖（不能吐出来）",
+  //   "动作——全组30秒内喝完10杯苦瓜汁（不能吐出来）",
+  //   "动作——全组30秒内吃10个 缺牙齿（辣的款）",
+  //   "动作——全组累积投壶5/10个以上（每人一次）",
+  //   "动作——掷骰子三次，累积11分以上通过挑战",
+  //   "npc挑战——每个人轮流和裁判来三次“一二三 看这边”，六个人以上获胜即可停留在该棋子",
+  //   "npc挑战——和裁判进行数字比大小（7/10通过）"
+  // ]
 };
+
+// ── Market Catalog ─────────────────────────────────────────
+const DEFAULT_MARKET = [
+  { icon: "🎲", name: "普通骰子", price: 7, desc: "掷一次普通骰子，按照1至6点移动棋子。" },
+  { icon: "🎯", name: "黄金骰", price: 12, desc: "自由指定本次移动点数，范围为1至6点。" },
+  { icon: "🍀", name: "幸运重掷卡", price: 5, desc: "普通骰子结果不满意时，可以重新掷一次，并必须接受第二次结果。" },
+  { icon: "⚡", name: "加速卡（＋2）", price: 5, desc: "本次移动额外增加2格，可与普通骰子或黄金骰搭配使用。" },
+  { icon: "🛡️", name: "保护卡", price: 8, desc: "抵消一次阻碍格或其他负面事件效果。" }
+];
 
 // ── Avatar color presets ───────────────────────────────────
 const COLOR_PRESETS = [
@@ -70,6 +79,7 @@ let isOffline = false; // true when Firebase is unreachable
 let players = {};     // { id: { name, color, position, coins, avatarType, avatarValue } }
 let tileLayout = { ...DEFAULT_TILES };
 let cardDecks = { ...DEFAULT_CARDS};
+let marketItems = JSON.parse(JSON.stringify(DEFAULT_MARKET));
 let localLogs = [];   // for local fallback in offline mode
 let editingPlayerId = null; // for add/edit modal
 let movingPlayerId = null;
@@ -133,21 +143,33 @@ const cardDrawCloseBtn = document.getElementById("card-draw-close-btn");
 const editBoost = document.getElementById("edit-boost");
 const editBlock = document.getElementById("edit-block");
 const editTreasure = document.getElementById("edit-treasure");
-const editChallenge = document.getElementById("edit-challenge");
+// const editChallenge = document.getElementById("edit-challenge");
 const saveTilesBtn = document.getElementById("save-tiles-btn");
 const resetGameBtn = document.getElementById("reset-game-btn");
 const addPlayerBtn = document.getElementById("add-player-btn");
 
 // Card editor
 const editTreasureCards = document.getElementById("edit-treasure-cards");
-const editChallengeCards = document.getElementById("edit-challenge-cards");
+// const editChallengeCards = document.getElementById("edit-challenge-cards");
 const saveCardsBtn = document.getElementById("save-cards-btn");
+
+
+// Market editor
+const marketEditorList = document.getElementById("market-editor-list");
+const saveMarketBtn = document.getElementById("save-market-btn");
 
 // Inventory modal
 const inventoryModal = document.getElementById("inventory-modal");
 const inventoryPlayerName = document.getElementById("inventory-player-name");
 const inventoryList = document.getElementById("inventory-list");
 const inventoryCloseBtn = document.getElementById("inventory-close-btn");
+
+// Market modal
+const marketModal = document.getElementById("market-modal");
+const marketPlayerName = document.getElementById("market-player-name");
+const marketPlayerCoins = document.getElementById("market-player-coins");
+const marketList = document.getElementById("market-list");
+const marketCloseBtn = document.getElementById("market-close-btn");
 
 // ══════════════════════════════════════════════════════════
 //  BOARD RENDERING
@@ -157,7 +179,7 @@ function getTileType(num) {
   if (tileLayout.boost.includes(num)) { return "boost"; }
   if (tileLayout.block.includes(num)) { return "block"; }
   if (tileLayout.treasure.includes(num)) { return "treasure"; }
-  if (tileLayout.challenge.includes(num)) { return "challenge"; }
+  // if (tileLayout.challenge.includes(num)) { return "challenge"; }
   return "basic";
 }
 
@@ -234,8 +256,8 @@ function buildBoard() {
       iconHtml = `<span class="tile-icon">🚧</span><span class="tile-jump-badge">${valStr}</span>`;
     } else if (type === "treasure") {
       iconHtml = `<span class="tile-icon"><img src="treasure_chest.png" alt="Treasure" class="custom-png-icon" /></span>`;
-    } else if (type === "challenge") {
-      iconHtml = `<span class="tile-icon">⚔️</span>`;
+    // } else if (type === "challenge") {
+    //   iconHtml = `<span class="tile-icon">⚔️</span>`;
     }
 
     el.innerHTML = `<span class="tile-number">${n}</span>${iconHtml}<div class="token-stack"></div>`;
@@ -322,7 +344,7 @@ function startListeners() {
         boost: data.boost ?? DEFAULT_TILES.boost,
         block: data.block ?? DEFAULT_TILES.block,
         treasure: data.treasure ?? DEFAULT_TILES.treasure,
-        challenge: data.challenge ?? DEFAULT_TILES.challenge,
+        // challenge: data.challenge ?? DEFAULT_TILES.challenge,
       };
       buildBoard();
       if (isAdmin) { populateTileEditor(); }
@@ -342,10 +364,21 @@ function startListeners() {
     if (data) {
       cardDecks = {
         treasure: data.treasure ?? DEFAULT_CARDS.treasure,
-        challenge: data.challenge ?? DEFAULT_CARDS.challenge,
+        // challenge: data.challenge ?? DEFAULT_CARDS.challenge,
       };
       if (isAdmin) { populateCardEditor(); }
     }
+  });
+
+  // Market items listener
+  onValue(ref(db, "marketItems"), snap => {
+    const data = snap.val();
+    if (data) {
+      marketItems = data;
+    } else {
+      marketItems = JSON.parse(JSON.stringify(DEFAULT_MARKET));
+    }
+    if (isAdmin) { populateMarketEditor(); }
   });
 
   // Active Card Draw listener (E2)
@@ -502,6 +535,7 @@ function renderAdminPlayerList() {
         <button class="btn-coin-adjust" data-action="coin-inc" data-id="${id}">+</button>
       </div>
       <div class="player-row-actions">
+        <button class="btn btn-ghost btn-sm" data-action="market" data-id="${id}" title="Market">🛒</button>
         <button class="btn btn-ghost btn-sm" data-action="daily-bonus" data-id="${id}" title="Daily Bonus" ${hasDrawnToday ? 'disabled' : ''}>每日奖励🎁</button>
         <button class="btn btn-ghost btn-sm" data-action="items" data-id="${id}" title="Inventory">🎒</button>
         <button class="btn btn-ghost btn-sm" data-action="move" data-id="${id}">Move</button>
@@ -515,6 +549,7 @@ function renderAdminPlayerList() {
     btn.addEventListener("click", () => {
       const id = btn.dataset.id;
       const action = btn.dataset.action;
+      if (action === "market") { openMarketModal(id); }
       if (action === "daily-bonus") { triggerDailyBonus(id); }
       if (action === "items") { openInventoryModal(id, true); }
       if (action === "move") { openMoveModal(id); }
@@ -756,7 +791,8 @@ function triggerTileEffectCheck(playerId, playerName, pos) {
   if (!isAdmin) { return; } // Only prompt if admin is operating
   const type = getTileType(pos);
 
-  if (type === "treasure" || type === "challenge") {
+  // if (type === "treasure" || type === "challenge") {
+  if (type === "treasure") {
     triggerCardDraw(playerId, playerName, type);
     return;
   }
@@ -834,7 +870,7 @@ function populateTileEditor() {
   editBoost.value = tileLayout.boost.join(", ");
   editBlock.value = tileLayout.block.join(", ");
   editTreasure.value = tileLayout.treasure.join(", ");
-  editChallenge.value = tileLayout.challenge.join(", ");
+  // editChallenge.value = tileLayout.challenge.join(", ");
 }
 
 function parseNums(str) {
@@ -848,7 +884,7 @@ saveTilesBtn.addEventListener("click", async () => {
     boost: parseNums(editBoost.value),
     block: parseNums(editBlock.value),
     treasure: parseNums(editTreasure.value),
-    challenge: parseNums(editChallenge.value),
+    // challenge: parseNums(editChallenge.value),
   };
   addLog("Tile layout updated by Admin.");
   if (db && !isOffline) {
@@ -867,9 +903,9 @@ function populateCardEditor() {
   if (editTreasureCards && cardDecks.treasure) {
     editTreasureCards.value = cardDecks.treasure.join("\n");
   }
-  if (editChallengeCards && cardDecks.challenge) {
-    editChallengeCards.value = cardDecks.challenge.join("\n");
-  }
+  // if (editChallengeCards && cardDecks.challenge) {
+  //   editChallengeCards.value = cardDecks.challenge.join("\n");
+  // }
 }
 
 saveCardsBtn.addEventListener("click", async () => {
@@ -883,7 +919,7 @@ saveCardsBtn.addEventListener("click", async () => {
     
     const newDecks = {
       treasure: parseCards(editTreasureCards.value),
-      challenge: parseCards(editChallengeCards.value),
+      // challenge: parseCards(editChallengeCards.value),
     };
 
     addLog("Card decks updated by Admin.");
@@ -902,6 +938,58 @@ saveCardsBtn.addEventListener("click", async () => {
     }, 1500);
   });
 
+// ══════════════════════════════════════════════════════════
+//  MARKET EDITOR & SYSTEM (G1/G2)
+// ══════════════════════════════════════════════════════════
+
+function populateMarketEditor() {
+  if (!marketEditorList) { return; }
+  marketEditorList.innerHTML = "";
+  
+  marketItems.forEach((item, index) => {
+    const row = document.createElement("div");
+    row.className = "market-editor-row";
+    row.innerHTML = `
+      <div class="market-editor-info">
+        <span class="market-editor-name">${item.icon} ${item.name}</span>
+      </div>
+      <input type="number" class="tile-input market-editor-price" data-index="${index}" value="${item.price}" min="0" />
+    `;
+    marketEditorList.appendChild(row);
+  });
+}
+
+if (saveMarketBtn) {
+  saveMarketBtn.addEventListener("click", async () => {
+    const originalText = saveMarketBtn.innerText;
+    saveMarketBtn.innerText = "Saved!";
+    saveMarketBtn.style.background = "var(--green)";
+    saveMarketBtn.disabled = true;
+
+    const inputs = marketEditorList.querySelectorAll(".market-editor-price");
+    const newMarket = JSON.parse(JSON.stringify(marketItems));
+    
+    inputs.forEach(input => {
+      const idx = parseInt(input.dataset.index);
+      newMarket[idx].price = Math.max(0, parseInt(input.value) || 0);
+    });
+
+    addLog("Market prices updated by Admin.");
+
+    if (db && !isOffline) {
+      await set(ref(db, "marketItems"), newMarket);
+    } else {
+      marketItems = newMarket;
+      populateMarketEditor();
+    }
+
+    setTimeout(() => {
+      saveMarketBtn.innerText = originalText;
+      saveMarketBtn.style.background = "";
+      saveMarketBtn.disabled = false;
+    }, 1500);
+  });
+}
 
 
 // ══════════════════════════════════════════════════════════
@@ -1184,6 +1272,87 @@ async function removePlayerItem(id, index, itemText) {
 }
 
 // ══════════════════════════════════════════════════════════
+//  MARKET MODAL TRANSACTIONS (G3)
+// ══════════════════════════════════════════════════════════
+
+if (marketCloseBtn) {
+  marketCloseBtn.addEventListener("click", () => marketModal.classList.add("hidden"));
+}
+
+function openMarketModal(id) {
+  const p = players[id];
+  if (!p) { return; }
+
+  marketPlayerName.textContent = `${p.name}'s Market`;
+  marketPlayerCoins.textContent = `🪙 ${p.coins ?? 0}`;
+  marketList.innerHTML = "";
+
+  marketItems.forEach((item, index) => {
+    const row = document.createElement("div");
+    row.className = "market-item-row";
+    
+    row.innerHTML = `
+      <div class="market-item-icon">${item.icon}</div>
+      <div class="market-item-details">
+        <div class="market-item-title">${escapeHtml(item.name)}</div>
+        <div class="market-item-desc">${escapeHtml(item.desc)}</div>
+      </div>
+      <div class="market-item-action">
+        <div class="market-item-price">🪙 ${item.price}</div>
+        <button class="btn btn-primary btn-sm btn-full" id="buy-btn-${id}-${index}">Buy</button>
+      </div>
+    `;
+    marketList.appendChild(row);
+
+    const buyBtn = row.querySelector(`#buy-btn-${id}-${index}`);
+    buyBtn.addEventListener("click", () => buyItem(id, index, buyBtn));
+  });
+
+  marketModal.classList.remove("hidden");
+}
+
+async function buyItem(playerId, itemIndex, btnEl) {
+  const p = players[playerId];
+  const item = marketItems[itemIndex];
+  if (!p || !item) { return; }
+
+  const currentCoins = p.coins ?? 0;
+  
+  // Verify funds
+  if (currentCoins < item.price) {
+    const originalText = btnEl.innerText;
+    const originalBg = btnEl.style.background;
+    btnEl.innerText = "No Coins!";
+    btnEl.style.background = "var(--red)";
+    setTimeout(() => {
+      btnEl.innerText = originalText;
+      btnEl.style.background = originalBg;
+    }, 1500);
+    return;
+  }
+
+  // Valid purchase execution
+  const newCoins = currentCoins - item.price;
+  const itemName = `${item.icon} ${item.name}`;
+  const newItems = p.items ? [...p.items, itemName] : [itemName];
+
+  addLog(`${p.name} bought ${item.name} for ${item.price} coins.`);
+
+  if (db && !isOffline) {
+    await update(ref(db, `players/${playerId}`), { coins: newCoins, items: newItems });
+  } else {
+    players[playerId].coins = newCoins;
+    players[playerId].items = newItems;
+    renderTokens();
+    renderLeaderboard();
+    renderAdminPlayerList();
+  }
+
+  // Refresh modal immediately to show new coin balance
+  openMarketModal(playerId);
+}
+
+// ══════════════════════════════════════════════════════════
 //  PERSISTENT ACTIVITY LOGS (D4)
 // ══════════════════════════════════════════════════════════
 
@@ -1239,39 +1408,51 @@ function getTileJump(pos, type) {
   // Hardcoded jumps map (based on the default and expanded 150-tile layout)
   const JUMPS = {
     // Boosts (forward jumps)
+    2: 1,     // 2 -> 3
     6: 3,    // 6 -> 9
     14: 2,   // 14 -> 16
-    24: 3,  // 24 -> 27
+    22: 1,  // 22 -> 23
+    30: 3,   // 30 -> 33
     37: 1,   // 37 -> 38
-    45: 2,  // 45 -> 47
+    45: 3,  // 45 -> 47
     55: 2,   // 55 -> 57
     63: 2,   // 63 -> 65
     71: 1,  // 71 -> 72
     84: 2,  // 84 -> 86
-    96: 2,   // 96 -> 98
-    103: 1, // 103 -> 104
+    90: 1,  // 90 -> 91
+    96: 4,  // 96 -> 100
     115: 2, // 115 -> 117
     124: 2, // 124 -> 126
-    133: 5, // 133 -> 138
+    136: 1, // 136 -> 137
     145: 1, // 145 -> 146
     148: 2, // 148 -> 150
 
 
     // Blocks (backward jumps)
     18: -2, // 18 -> 16
+    25: -4, // 25 -> 21
     31: -4, // 31 -> 27
-    50: -3, // 50 -> 47
-    60: -3, // 60 -> 57
+    36: -1, // 36 -> 35
+    41: -2, // 41 -> 39
+    44: -4, // 44 -> 40
+    48: -1, // 48 -> 47
+    51: -2, // 51 -> 49
+    53: -3, // 53 -> 50
+    59: -3, // 59 -> 56
+    61: -4, // 61 -> 57
     66: -4,  // 66 -> 62
+    70: -1,  // 70 -> 69
     76: -2, // 76 -> 74
     81: -2, // 81 -> 79
     87: -4, // 87 -> 83
     92: -2,  // 92 -> 90
+    101: -4, // 101 -> 97
     106: -2, // 106 -> 104
     113: -3, // 113 -> 110
     120: -3, // 120 -> 117 
     122: -1, // 122 -> 121
     135: -1, // 135 -> 134
+    141: -2, // 141 -> 139
   };
 
   if (JUMPS[pos] !== undefined) {

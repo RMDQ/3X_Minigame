@@ -61,13 +61,13 @@
                 <span>发现能量宝箱！抽取 Bonus 卡，获得奖励！</span>
               </div>
             </div>
-            <div class="legend-item">
+            <!-- <div class="legend-item">
               <div class="tile tile-challenge legend-tile"><span class="tile-icon">⚔️</span></div>
               <div class="legend-text">
                 <strong class="challenge-text">挑战格</strong>
                 <span>迎接挑战！完成挑战才能停留；挑战失败则回到掷骰子前的位置，重新来过！</span>
               </div>
-            </div>
+            </div> -->
             <div class="legend-3x">
               <div class="legend-3x-title">MISSION 3X</div>
               <div class="legend-3x-items">
@@ -92,6 +92,7 @@
             <button class="admin-tab-btn active" data-tab="players">玩家</button>
             <button class="admin-tab-btn" data-tab="tiles">特殊格子设置</button>
             <button class="admin-tab-btn" data-tab="cards">宝箱&挑战卡牌</button>
+            <button class="admin-tab-btn" data-tab="market">商店设置</button>
             <button class="admin-tab-btn" data-tab="system">系统</button>
           </div>
         </div>
@@ -127,10 +128,10 @@
                 <label class="treasure-text">Treasure (<img src="treasure_chest.png" alt="Treasure" class="custom-png-icon" />)</label>
                 <input id="edit-treasure" class="tile-input" type="text" />
               </div>
-              <div>
+              <!-- <div>
                 <label class="challenge-text">Challenge (⚔️)</label>
                 <input id="edit-challenge" class="tile-input" type="text" />
-              </div>
+              </div> -->
             </div>
             <button id="save-tiles-btn" class="btn btn-primary btn-full">Save Tile Layout</button>
           </section>
@@ -146,16 +147,28 @@
                 <label class="treasure-text">Treasure Cards (<img src="treasure_chest.png" alt="Treasure" class="custom-png-icon" />)</label>
                 <textarea id="edit-treasure-cards" class="card-input" rows="4" placeholder="Enter treasure cards here..."></textarea>
               </div>
-              <div>
+              <!-- <div>
                 <label class="challenge-text">Challenge Cards (⚔️)</label>
                 <textarea id="edit-challenge-cards" class="card-input" rows="4" placeholder="Enter challenge cards here..."></textarea>
-              </div>
+              </div> -->
             </div>
             <button id="save-cards-btn" class="btn btn-primary btn-full">Save Decks</button>
           </section>
         </div>
 
-        <!-- Tab 4: 系统 -->
+        <!-- Tab 4: 商店设置 -->
+        <div id="tab-market" class="admin-tab-content">
+          <section class="panel-section">
+            <h3>Market Settings</h3>
+            <p class="section-hint">Edit prices for items in the market.</p>
+            <div id="market-editor-list" style="display: flex; flex-direction: column; gap: 0.5rem;">
+              <!-- Rendered by JS -->
+            </div>
+            <button id="save-market-btn" class="btn btn-primary btn-full">Save Prices</button>
+          </section>
+        </div>
+
+        <!-- Tab 5: 系统 -->
         <div id="tab-system" class="admin-tab-content">
           <section class="panel-section danger-zone">
             <h3>Danger Zone</h3>
@@ -321,6 +334,22 @@
       </div>
       <div class="modal-actions">
         <button id="inventory-close-btn" class="btn btn-primary btn-full">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Market Modal -->
+  <div id="market-modal" class="modal-overlay hidden">
+    <div class="modal" style="width: 450px; max-width: 95vw;">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h2 id="market-player-name">Player's Market</h2>
+        <span id="market-player-coins" style="font-weight: bold; color: var(--gold); font-family: var(--font-mono); font-size: 1.2rem;">🪙 0</span>
+      </div>
+      <div id="market-list" class="market-list">
+        <!-- Rendered by JS -->
+      </div>
+      <div class="modal-actions">
+        <button id="market-close-btn" class="btn btn-primary btn-full">Close Market</button>
       </div>
     </div>
   </div>

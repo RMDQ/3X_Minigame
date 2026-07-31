@@ -101,3 +101,32 @@ When a player reaches tile 150, trigger a confetti animation on all connected sc
   - Note: Admins will still be able to view and manage coins and items from the main Admin Panel player list.
 - **Files:** `app.js`
 ---
+
+### Phase G — Admin Market System (Next Scope)
+
+#### G1. Dynamic Catalog & Database Sync
+- **Goal:** Store the market catalog and its prices in the database so they can be modified on the fly.
+- **Requirements:**
+  - **State Initialization:** Define a `DEFAULT_MARKET` array in `app.js` containing the 5 items, their icons, descriptions, and default prices (7, 12, 5, 5, 8).
+  - **Firebase Listener:** Create a new state variable `marketItems` and attach an `onValue` listener to `/marketItems` in Firebase. If no data exists, fall back to `DEFAULT_MARKET`.
+- **Files:** `app.js`
+
+#### G2. Market Settings Editor (Admin Panel)
+- **Goal:** Provide a UI for the admin to manually change the price of any market item.
+- **Requirements:**
+  - **HTML Tabs:** Add a new tab button "商店设置" (Market Settings) to the `.admin-tabs` container, and create a corresponding `<div id="tab-market">` content section.
+  - **Price Editor UI:** Inside the new tab, render a list of the 5 items alongside number inputs for their prices, plus a "Save Prices" button.
+  - **Save Logic:** When the admin clicks "Save Prices", parse the numbers from the inputs, update the local `marketItems` array, push the updated catalog to Firebase, and log the action.
+- **Files:** `index.html`, `app.js`
+
+#### G3. Player Market Modal & Transactions
+- **Goal:** Allow the admin to open a storefront for a specific player and securely purchase items for them using their coin balance.
+- **Requirements:**
+  - **Market Modal UI:** Add a new `<div id="market-modal">` to `index.html`. It should include a `#market-player-name` header (to show whose wallet is being used) and a `#market-list` container.
+  - **Admin Access:** In `app.js` (`renderAdminPlayerList`), add a "🛒" (Market) button to the `.player-row-actions` div, binding it to a new `openMarketModal(playerId)` function.
+  - **Purchase Logic:** Create a `buyItem(playerId, itemIndex)` function.
+    - *Verification:* Check if `players[playerId].coins >= marketItems[itemIndex].price`. 
+    - *If No:* Temporarily change the "Buy" button text to "Not enough coins!" in red.
+    - *If Yes:* Deduct the coins (`coins -= price`), append the item name to the player's `items` array, update both fields in Firebase (`update(ref...)`), and log the transaction (`addLog("Player X bought Item Y for Z coins")`).
+  - **UI Refresh:** Re-render the market modal immediately after a successful purchase to reflect the newly deducted coin balance.
+- **Files:** `index.html`, `style.css`, `app.js`
