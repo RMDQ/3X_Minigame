@@ -91,4 +91,4 @@ Ctrl + F5
 CI test:
 ```
 npm run lint:js && npm run lint:css && npm run lint:html
-```
+````
