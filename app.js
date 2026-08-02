@@ -414,6 +414,7 @@ function enterAdminMode() {
   renderAdminPlayerList();
   populateTileEditor();
   populateCardEditor();
+  populateMarketEditor();
 }
 
 function exitAdminMode() {
