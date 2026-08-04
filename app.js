@@ -638,6 +638,8 @@ playerConfirmBtn.addEventListener("click", async () => {
   const data = { name, color, position, coins, avatarType, avatarValue };
   const id = editingPlayerId ?? `p_${Date.now()}`;
 
+  let positionChanged = false;
+
   if (editingPlayerId) {
     const oldP = players[editingPlayerId];
     if (oldP) {
@@ -646,6 +648,7 @@ playerConfirmBtn.addEventListener("click", async () => {
       if (oldP.position !== position) {
         const diff = position - oldP.position;
         changes.push(`moved tile ${oldP.position} → ${position} (${diff >= 0 ? '+' : ''}${diff} steps)`);
+        positionChanged = true;
       }
       if ((oldP.coins ?? 0) !== coins) {
         changes.push(`coins ${oldP.coins ?? 0} → ${coins}`);
@@ -656,6 +659,8 @@ playerConfirmBtn.addEventListener("click", async () => {
     }
   } else {
     addLog(`Player ${name} added at tile ${position} with ${coins} coins.`);
+
+    positionChanged = true; // New player, so we need to trigger tile effect check
   }
 
   if (db && !isOffline) {
@@ -672,7 +677,8 @@ playerConfirmBtn.addEventListener("click", async () => {
     renderAdminPlayerList();
   }
   playerModal.classList.add("hidden");
-  triggerTileEffectCheck(id, name, position);
+
+  if (positionChanged) { triggerTileEffectCheck(id, name, position); }
 });
 
 
