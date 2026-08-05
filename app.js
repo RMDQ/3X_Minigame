@@ -84,7 +84,7 @@ let localLogs = [];   // for local fallback in offline mode
 let editingPlayerId = null; // for add/edit modal
 let movingPlayerId = null;
 let deletingPlayerId = null;
-let hiddenCoins = {};
+const hiddenCoins = {};
 
 // ── DOM refs ───────────────────────────────────────────────
 const boardEl = document.getElementById("board");
@@ -1306,7 +1306,7 @@ function openMarketModal(id) {
   const coinDisplay = isHidden ? "***" : (p.coins ?? 0);
 
   marketPlayerName.textContent = `${p.name}'s Market`;
-  marketPlayerCoins.textContent = `🪙 ${p.coins ?? 0}`;
+  marketPlayerCoins.textContent = `🪙 ${coinDisplay}`;
   marketList.innerHTML = "";
 
   marketItems.forEach((item, index) => {
@@ -1477,11 +1477,11 @@ function getTileJump(pos, type) {
     113: -3, // 113 -> 110
     117: -3, // 117 -> 114
     120: -6, // 120 -> 114 
-    122: -5, // 122 -> 117
+    122: -6, // 122 -> 116
     124: -3, // 124 -> 121
     126: -3, // 126 -> 123
     129: -2, // 129 -> 127
-    132: -7, // 132 -> 125
+    132: -5, // 132 -> 127
     135: -2, // 135 -> 133
     141: -4, // 141 -> 139
     146: -3, // 146 -> 143
