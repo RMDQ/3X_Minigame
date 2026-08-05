@@ -227,7 +227,7 @@ body {
   display: grid;
   grid-template-columns: repeat(17, var(--tile-size));
   /* 15 tiles + 2 end-caps/corners */
-  grid-template-rows: repeat(10, var(--tile-size));
+  grid-template-rows: repeat(12, var(--tile-size));
   gap: var(--tile-gap);
   background: #03091a;
   border: 2px solid var(--cyan-dim);

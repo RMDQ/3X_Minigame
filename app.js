@@ -84,6 +84,7 @@ let localLogs = [];   // for local fallback in offline mode
 let editingPlayerId = null; // for add/edit modal
 let movingPlayerId = null;
 let deletingPlayerId = null;
+let hiddenCoins = {};
 
 // ── DOM refs ───────────────────────────────────────────────
 const boardEl = document.getElementById("board");
@@ -188,7 +189,7 @@ function getTileType(num) {
 // Row 2 (21-40): R→L → tile 40 at col 2, tile 21 at col 21
 // etc.
 function tileGridPosition(num) {
-  const row = Math.ceil(num / 15);         // 1-10
+  const row = Math.ceil(num / 15);         // 1-12
   const offset = (num - 1) % 15;             // 0-14 within the row
   const ltr = (row % 2 === 1);            // odd rows go left→right
   const col = ltr ? offset + 2 : 16 - offset; // grid col (1-indexed; col 1 = start/finish cap & even row indicators, col 27 = odd row indicators)
@@ -214,8 +215,8 @@ function buildBoard() {
   // ── Finish cap (row 10, col 1) ──
   const finishEl = document.createElement("div");
   finishEl.className = "tile tile-finish";
-  finishEl.innerHTML = `<span class="cap-number">150</span><span class="cap-label">FINISH</span>`;
-  place(finishEl, 10, 1);
+  finishEl.innerHTML = `<span class="cap-number">180</span><span class="cap-label">FINISH</span>`;
+  place(finishEl, 12, 1);
 
   // ── Corner arrows between rows ──
   const corners = [
@@ -228,6 +229,8 @@ function buildBoard() {
     { row: 7, col: 17, arrow: "↓" },  // end of row 7 (right side)
     { row: 8, col: 1, arrow: "↓" },   // end of row 8 (left side)
     { row: 9, col: 17, arrow: "↓" },  // end of row 9 (right side)
+    { row: 10, col: 1, arrow: "↓" },  // end of row 10 (left side)
+    { row: 11, col: 17, arrow: "↓" },  // end of row 11 (right side)
   ];
   corners.forEach(({ row, col, arrow }) => {
     const el = document.createElement("div");
@@ -236,8 +239,8 @@ function buildBoard() {
     place(el, row, col);
   });
 
-  // ── 150 tiles ──
-  for (let n = 1; n <= 150; n++) {
+  // ── 180 tiles ──
+  for (let n = 1; n <= 180; n++) {
     const type = getTileType(n);
     const { row, col } = tileGridPosition(n);
 
@@ -524,6 +527,10 @@ function renderAdminPlayerList() {
     const todayStr = getTodayString();
     const hasDrawnToday = p.lastDailyDraw === todayStr;
 
+    const isHidden = hiddenCoins[id] === true;
+    const coinDisplay = isHidden ? "***" : (p.coins ?? 0);
+    const eyeIcon = isHidden ? "👁️" : "🙈";
+
     row.innerHTML = `
       <div class="player-row-token" style="background:${p.color || '#00e5ff'};color:${contrastColor(p.color || '#00e5ff')}">${tokenInner}</div>
       <div class="player-row-info">
@@ -532,10 +539,11 @@ function renderAdminPlayerList() {
       </div>
       <div class="player-row-coins-ctrl">
         <button class="btn-coin-adjust" data-action="coin-dec" data-id="${id}">-</button>
-        <span class="player-row-coins-val">🪙 ${p.coins ?? 0}</span>
+        <span class="player-row-coins-val">🪙 ${coinDisplay}</span>
         <button class="btn-coin-adjust" data-action="coin-inc" data-id="${id}">+</button>
       </div>
       <div class="player-row-actions">
+        <button class="btn btn-ghost btn-sm" data-action="toggle-hide" data-id="${id}" title="Toggle Coin Visibility">${eyeIcon}</button>
         <button class="btn btn-ghost btn-sm" data-action="market" data-id="${id}" title="Market">🛒</button>
         <button class="btn btn-ghost btn-sm" data-action="daily-bonus" data-id="${id}" title="Daily Bonus" ${hasDrawnToday ? 'disabled' : ''}>每日奖励🎁</button>
         <button class="btn btn-ghost btn-sm" data-action="items" data-id="${id}" title="Inventory">🎒</button>
@@ -551,6 +559,10 @@ function renderAdminPlayerList() {
       const id = btn.dataset.id;
       const action = btn.dataset.action;
       if (action === "market") { openMarketModal(id); }
+      if (action === "toggle-hide") { 
+          hiddenCoins[id] = !hiddenCoins[id]; 
+          renderAdminPlayerList(); 
+      }
       if (action === "daily-bonus") { triggerDailyBonus(id); }
       if (action === "items") { openInventoryModal(id, true); }
       if (action === "move") { openMoveModal(id); }
@@ -628,7 +640,7 @@ playerConfirmBtn.addEventListener("click", async () => {
   if (!name) { playerNameInput.focus(); return; }
 
   const color = playerColorInput.value;
-  const position = Math.max(1, Math.min(150, parseInt(playerPosInput.value) || 1));
+  const position = Math.max(1, Math.min(180, parseInt(playerPosInput.value) || 1));
   const coins = Math.max(0, parseInt(playerCoinsInput.value) || 0);
   const avatarType = document.querySelector("input[name='avatar-type']:checked")?.value ?? "initials";
   const avatarValue = avatarType === "emoji" ? avatarEmojiInput.value.trim()
@@ -700,7 +712,7 @@ function openMoveModal(id) {
 moveCancelBtn.addEventListener("click", () => moveModal.classList.add("hidden"));
 
 moveConfirmBtn.addEventListener("click", async () => {
-  const pos = Math.max(1, Math.min(150, parseInt(movePosInput.value) || 1));
+  const pos = Math.max(1, Math.min(180, parseInt(movePosInput.value) || 1));
   const playerId = movingPlayerId;
   const playerName = players[playerId]?.name || "Player";
   const oldPos = players[playerId]?.position ?? 1;
@@ -727,7 +739,7 @@ document.querySelectorAll(".quick-step-btn").forEach(btn => {
   btn.addEventListener("click", () => {
     const step = parseInt(btn.dataset.step) || 0;
     const currentVal = parseInt(movePosInput.value) || 1;
-    const newVal = Math.max(1, Math.min(150, currentVal + step));
+    const newVal = Math.max(1, Math.min(180, currentVal + step));
     movePosInput.value = newVal;
   });
 });
@@ -808,7 +820,7 @@ function triggerTileEffectCheck(playerId, playerName, pos) {
 
   const offset = getTileJump(pos, type);
   if (offset !== 0) {
-    const targetPos = Math.max(1, Math.min(150, pos + offset));
+    const targetPos = Math.max(1, Math.min(180, pos + offset));
     showEffectModal(playerId, playerName, type === "boost" ? "Boost" : "Block", pos, targetPos, offset);
   }
 }
@@ -841,7 +853,7 @@ effectCancelBtn.addEventListener("click", () => {
   effectTargetPlayerId = null;
   effectTargetPos = null;
 });
-
+ 
 effectConfirmBtn.addEventListener("click", async () => {
   if (effectTargetPlayerId && effectTargetPos !== null) {
     const playerId = effectTargetPlayerId;
@@ -883,7 +895,7 @@ function populateTileEditor() {
 function parseNums(str) {
   return str.split(",")
     .map(s => parseInt(s.trim()))
-    .filter(n => !isNaN(n) && n >= 1 && n <= 150);
+    .filter(n => !isNaN(n) && n >= 1 && n <= 180);
 }
 
 saveTilesBtn.addEventListener("click", async () => {
@@ -1290,6 +1302,9 @@ function openMarketModal(id) {
   const p = players[id];
   if (!p) { return; }
 
+  const isHidden = hiddenCoins[id] === true;
+  const coinDisplay = isHidden ? "***" : (p.coins ?? 0);
+
   marketPlayerName.textContent = `${p.name}'s Market`;
   marketPlayerCoins.textContent = `🪙 ${p.coins ?? 0}`;
   marketList.innerHTML = "";
@@ -1412,7 +1427,7 @@ function renderLogs(logList) {
 // ══════════════════════════════════════════════════════════
 
 function getTileJump(pos, type) {
-  // Hardcoded jumps map (based on the default and expanded 150-tile layout)
+  // Hardcoded jumps map (based on the default and expanded 180-tile layout)
   const JUMPS = {
     // Boosts (forward jumps)
     2: 1,     // 2 -> 3
@@ -1428,11 +1443,15 @@ function getTileJump(pos, type) {
     84: 2,  // 84 -> 86
     90: 1,  // 90 -> 91
     96: 4,  // 96 -> 100
-    115: 2, // 115 -> 117
-    124: 2, // 124 -> 126
-    136: 1, // 136 -> 137
-    145: 1, // 145 -> 146
-    148: 2, // 148 -> 150
+    111: 3, // 111 -> 114
+    125: 2, // 125 -> 127
+    130: 1, // 130 -> 131
+    134: 2, // 134 -> 136
+    138: 1, // 138 -> 139
+    155: 2, // 155 -> 157
+    165: 2, // 165 -> 167
+    174: 3, // 174 -> 177
+    179: 1, // 179 -> 180
 
 
     // Blocks (backward jumps)
@@ -1456,10 +1475,21 @@ function getTileJump(pos, type) {
     101: -4, // 101 -> 97
     106: -2, // 106 -> 104
     113: -3, // 113 -> 110
-    120: -3, // 120 -> 117 
-    122: -1, // 122 -> 121
-    135: -1, // 135 -> 134
-    141: -2, // 141 -> 139
+    117: -3, // 117 -> 114
+    120: -6, // 120 -> 114 
+    122: -5, // 122 -> 117
+    124: -3, // 124 -> 121
+    126: -3, // 126 -> 123
+    129: -2, // 129 -> 127
+    132: -7, // 132 -> 125
+    135: -2, // 135 -> 133
+    141: -4, // 141 -> 139
+    146: -3, // 146 -> 143
+    148: -4, // 148 -> 144
+    151: -3, // 151 -> 148
+    154: -2, // 154 -> 152
+    158: -5, // 158 -> 153
+    169: -3, // 169 -> 166
   };
 
   if (JUMPS[pos] !== undefined) {
